@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>راديو عربي</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#0a1120; --bg2:#0d1628; --card:#111c31; --card2:#16233c;
+    --text:#f2f6fc; --muted:#93a4bc; --border:#22334f;
+    --teal:#2dd4bf; --teal-dark:#0d9488; --orange:#f59e0b; --red:#ef4444;
+    --pill:#16233c; --input:#0f1a2e; --bar:rgba(13,22,40,.97);
+    --shadow:0 10px 30px rgba(0,0,0,.45);
+  }
+  body.light{
+    --bg:#eef3f8; --bg2:#e4ecf4; --card:#ffffff; --card2:#f3f7fb;
+    --text:#10203a; --muted:#5b6d84; --border:#d3deeb;
+    --pill:#ffffff; --input:#ffffff; --bar:rgba(255,255,255,.97);
+    --shadow:0 10px 30px rgba(30,50,80,.16);
+  }
+  html,body{margin:0;padding:0}
+  body{
+    background:linear-gradient(180deg,var(--bg2),var(--bg) 320px);
+    color:var(--text);
+    font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
+    overflow-x:hidden; min-height:100vh;
+  }
+  button{font-family:inherit;color:inherit;background:none;border:none;cursor:pointer;padding:0}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+  .wrap{max-width:760px;margin:0 auto;padding:0 14px calc(132px + env(safe-area-inset-bottom))}
+
+  /* ---------- Header ---------- */
+  header{
+    position:sticky;top:0;z-index:40;
+    background:var(--bar);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--border);
+    padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
+  }
+  .head-in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:10px}
+  .logo-tile{
+    width:52px;height:52px;flex:0 0 52px;border-radius:16px;font-size:27px;
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(145deg,#134e4a,#0d9488 55%,#2dd4bf);
+    box-shadow:0 6px 18px rgba(45,212,191,.35);
+  }
+  .head-titles{flex:1;min-width:0}
+  .head-titles h1{margin:0;font-size:24px;font-weight:900;line-height:1.15;white-space:nowrap}
+  .head-titles .sub{color:var(--orange);font-size:13px;font-weight:700;margin-top:2px}
+  .icon-btn{
+    width:48px;height:48px;flex:0 0 48px;border-radius:50%;
+    background:var(--pill);border:1px solid var(--border);font-size:21px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .rec-pill{
+    min-height:48px;border-radius:999px;padding:6px 14px;flex:0 0 auto;
+    background:var(--pill);border:1px solid var(--border);
+    font-size:15px;font-weight:800;display:flex;align-items:center;gap:7px;
+  }
+  .rec-pill .badge{
+    background:var(--teal);color:#04211c;border-radius:999px;min-width:24px;height:24px;
+    display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;padding:0 6px;
+  }
+  @media (max-width:430px){
+    .head-titles h1{font-size:21px}
+    .rec-pill{padding:6px 10px;font-size:14px}
+    .logo-tile{width:48px;height:48px;flex-basis:48px}
+  }
+
+  /* ---------- Search ---------- */
+  .search{margin:16px 0 14px;position:relative}
+  .search input{
+    width:100%;min-height:54px;border-radius:16px;border:1px solid var(--border);
+    background:var(--input);color:var(--text);font-size:16px;font-family:inherit;
+    padding:12px 48px 12px 16px;
+  }
+  .search input::placeholder{color:var(--muted)}
+  .search .s-icon{position:absolute;inset-inline-start:16px;top:50%;transform:translateY(-50%);font-size:19px;pointer-events:none}
+
+  /* ---------- Favourites / recent card ---------- */
+  .card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:14px;box-shadow:var(--shadow)}
+  .fav-card{margin-bottom:16px}
+  .fav-card h2{margin:0 0 10px;font-size:18px;font-weight:900}
+  .tabs{display:flex;gap:8px;margin-bottom:12px}
+  .tabs button{
+    flex:1;min-height:48px;border-radius:14px;background:var(--card2);
+    border:1px solid var(--border);font-size:15px;font-weight:800;color:var(--muted);
+  }
+  .tabs button.active{background:var(--teal);border-color:var(--teal);color:#04211c}
+  .chips-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+  .chips-row::-webkit-scrollbar{display:none}
+  .chip{
+    flex:0 0 auto;max-width:230px;min-height:60px;text-align:start;
+    background:var(--card2);border:1px solid var(--border);border-radius:16px;
+    padding:9px 13px;display:flex;align-items:center;gap:10px;
+  }
+  .chip.playing{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal) inset}
+  .chip .tile{width:40px;height:40px;flex:0 0 40px;border-radius:12px;background:linear-gradient(145deg,#134e4a,#0d9488);display:flex;align-items:center;justify-content:center;font-size:19px}
+  .chip .c-name{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+  .chip .c-sub{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;margin-top:2px}
+  .empty{color:var(--muted);text-align:center;padding:20px 12px;line-height:1.8;font-size:15px}
+
+  /* ---------- Filter pills ---------- */
+  .pills{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+  .pills::-webkit-scrollbar{display:none}
+  .pill{
+    flex:0 0 auto;min-height:48px;border-radius:999px;padding:8px 15px;
+    background:var(--pill);border:1px solid var(--border);
+    font-size:15px;font-weight:800;display:flex;align-items:center;gap:6px;white-space:nowrap;
+  }
+  .pill .n{color:var(--muted);font-size:13px;font-weight:700}
+  .pill.active-teal{background:var(--teal);border-color:var(--teal);color:#04211c}
+  .pill.active-teal .n{color:#0b4f45}
+  .pill.active-orange{background:var(--orange);border-color:var(--orange);color:#2b1a00}
+  .pill.active-orange .n{color:#6b4400}
+  .count-line{color:var(--muted);font-size:14.5px;font-weight:700;margin:2px 2px 12px}
+
+  /* ---------- Station cards ---------- */
+  .station{
+    display:flex;gap:12px;align-items:flex-start;
+    background:var(--card);border:1.5px solid var(--border);border-radius:20px;
+    padding:14px;margin-bottom:12px;box-shadow:var(--shadow);
+  }
+  .station.playing{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal) inset,var(--shadow)}
+  .play-square{
+    width:54px;height:54px;flex:0 0 54px;border-radius:16px;
+    background:linear-gradient(145deg,var(--teal),var(--teal-dark));
+    color:#04211c;font-size:21px;font-weight:900;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 16px rgba(45,212,191,.32);
+  }
+  .station .info{flex:1;min-width:0}
+  .station .name{font-size:17.5px;font-weight:900;line-height:1.35;overflow-wrap:anywhere}
+  .station .meta{color:var(--muted);font-size:13.5px;margin-top:4px;display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+  .cat-pill{background:rgba(245,158,11,.16);color:var(--orange);border:1px solid rgba(245,158,11,.45);border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:800}
+  .station .desc{
+    color:var(--muted);font-size:14px;line-height:1.6;margin-top:6px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .station .fmt{color:var(--muted);font-size:12px;margin-top:6px;direction:ltr;text-align:end;unicode-bidi:embed}
+  .star-btn{width:48px;height:48px;flex:0 0 48px;font-size:25px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  .star-btn.on{color:var(--orange)}
+
+  /* ---------- Bottom player ---------- */
+  .player-bar{
+    position:fixed;inset-inline:0;bottom:0;z-index:50;
+    background:var(--bar);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    border-top:1px solid var(--border);
+    padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+  }
+  .player-in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:9px}
+  .p-tile{
+    width:50px;height:50px;flex:0 0 50px;border-radius:15px;font-size:24px;
+    background:linear-gradient(145deg,#134e4a,#0d9488 60%,#2dd4bf);
+    display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;
+  }
+  .p-info{flex:1;min-width:0}
+  .p-name{font-weight:900;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .p-status{color:var(--muted);font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .p-status.live{color:var(--teal);font-weight:700}
+  .p-status.rec{color:var(--red);font-weight:800}
+  .bar-star{width:48px;height:48px;flex:0 0 48px;font-size:25px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  .bar-star.on{color:var(--orange)}
+  .bar-play{
+    width:60px;height:60px;flex:0 0 60px;border-radius:50%;
+    background:linear-gradient(145deg,var(--teal),var(--teal-dark));
+    color:#04211c;font-size:24px;font-weight:900;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 8px 22px rgba(45,212,191,.4);
+  }
+  .rec-wrap{flex:0 0 52px;display:flex;flex-direction:column;align-items:center;gap:1px}
+  .bar-rec{
+    width:48px;height:48px;border-radius:50%;border:2.5px solid var(--red);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .bar-rec .dot{width:19px;height:19px;border-radius:50%;background:var(--red)}
+  .bar-rec.recording .dot{border-radius:5px;animation:pulse 1s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.82)}}
+  .rec-label{font-size:11px;font-weight:800;color:var(--muted);direction:ltr;min-height:14px}
+  .rec-label.on{color:var(--red)}
+
+  /* ---------- Recordings view ---------- */
+  .view-head{display:flex;align-items:center;gap:10px;margin:18px 0 14px}
+  .view-head h2{margin:0;font-size:21px;font-weight:900;flex:1}
+  .back-btn{min-height:48px;border-radius:999px;padding:8px 18px;background:var(--teal);color:#04211c;font-size:15px;font-weight:900}
+  .rec-player{margin-bottom:14px}
+  .rec-player .rp-title{font-size:17px;font-weight:900;overflow-wrap:anywhere}
+  .rec-player .rp-meta{color:var(--muted);font-size:13.5px;margin-top:4px;line-height:1.7}
+  .seek{width:100%;min-height:48px;accent-color:var(--teal);direction:ltr}
+  .times{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;direction:ltr;margin-top:-6px}
+  .transport{display:flex;align-items:center;justify-content:center;gap:16px;margin:8px 0 4px}
+  .transport .skip{min-width:64px;min-height:48px;border-radius:14px;background:var(--card2);border:1px solid var(--border);font-weight:800;font-size:14px;direction:ltr}
+  .transport .rp-play{width:62px;height:62px;border-radius:50%;background:linear-gradient(145deg,var(--teal),var(--teal-dark));color:#04211c;font-size:24px;font-weight:900;display:flex;align-items:center;justify-content:center}
+  .group-label{color:var(--muted);font-size:13px;font-weight:800;margin:12px 0 7px}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap}
+  .btn-row button{
+    flex:1;min-width:64px;min-height:48px;border-radius:14px;padding:8px 10px;
+    background:var(--card2);border:1px solid var(--border);font-size:14.5px;font-weight:800;
+  }
+  .btn-row button.active{background:var(--teal);border-color:var(--teal);color:#04211c}
+  .btn-row button.danger{color:var(--red);border-color:rgba(239,68,68,.5)}
+  .rec-item{margin-bottom:12px}
+  .rec-item.playing{border-color:var(--teal)}
+  .rec-item .r-title{font-size:16px;font-weight:900;overflow-wrap:anywhere}
+  .rec-item .r-meta{color:var(--muted);font-size:13.5px;margin-top:4px;line-height:1.7}
+  .rec-item .btn-row{margin-top:11px}
+
+  /* ---------- Sheet + toast ---------- */
+  .sheet-wrap{position:fixed;inset:0;z-index:80;background:rgba(2,6,16,.62);display:none;align-items:flex-end;justify-content:center}
+  .sheet-wrap.open{display:flex}
+  .sheet{
+    width:100%;max-width:760px;background:var(--card);color:var(--text);
+    border-radius:24px 24px 0 0;border:1px solid var(--border);border-bottom:none;
+    padding:22px 20px calc(22px + env(safe-area-inset-bottom));box-shadow:var(--shadow);
+  }
+  .sheet h2{margin:0 0 4px;font-size:22px;font-weight:900}
+  .sheet .ver{color:var(--orange);font-weight:800;font-size:14px}
+  .sheet p{color:var(--muted);line-height:1.9;font-size:15px;margin:12px 0}
+  .sheet .close-btn{width:100%;min-height:52px;border-radius:16px;background:var(--teal);color:#04211c;font-size:16px;font-weight:900;margin-top:6px}
+  .toast{
+    position:fixed;inset-inline:16px;bottom:calc(118px + env(safe-area-inset-bottom));z-index:90;
+    max-width:560px;margin:0 auto;background:#1c2c47;color:#f2f6fc;
+    border:1px solid var(--teal);border-radius:16px;padding:13px 16px;
+    font-size:15px;font-weight:700;line-height:1.7;text-align:center;box-shadow:var(--shadow);
+    opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .25s,transform .25s;
+  }
+  .toast.show{opacity:1;transform:none}
+  .toast.error{border-color:var(--red)}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-in">
+    <div class="logo-tile" aria-hidden="true">📻</div>
+    <div class="head-titles">
+      <h1>راديو عربي</h1>
+      <div class="sub">شبكة موجات عربية</div>
+    </div>
+    <button class="icon-btn" id="themeBtn" aria-label="الوضع الليلي / النهاري">🌙</button>
+    <button class="rec-pill" id="recViewBtn">تسجيلاتي <span class="badge" id="recBadge">0</span></button>
+    <button class="icon-btn" id="infoBtn" aria-label="عن التطبيق">⚙️</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ===== Stations view ===== -->
+  <section id="stationsView">
+    <div class="search">
+      <span class="s-icon" aria-hidden="true">🔍</span>
+      <input id="searchInput" type="search" placeholder="ابحث باسم المحطة أو المدينة..." aria-label="ابحث باسم المحطة أو المدينة">
+    </div>
+
+    <div class="card fav-card">
+      <h2>المفضلة والأخيرة</h2>
+      <div class="tabs" id="favTabs">
+        <button data-tab="all" class="active">الكل</button>
+        <button data-tab="fav">المفضلة <span id="favCount">0</span></button>
+        <button data-tab="recent">الأخيرة <span id="recentCount">0</span></button>
+      </div>
+      <div class="chips-row" id="favChips"></div>
+      <div class="empty" id="favEmpty" hidden></div>
+    </div>
+
+    <div class="pills" id="countryPills" aria-label="تصفية حسب الدولة"></div>
+    <div class="pills" id="categoryPills" aria-label="تصفية حسب نوع المحتوى"></div>
+    <div class="count-line" id="countLine"></div>
+    <div id="stationList"></div>
+  </section>
+
+  <!-- ===== Recordings view ===== -->
+  <section id="recordingsView" hidden>
+    <div class="view-head">
+      <h2>تسجيلاتي</h2>
+      <button class="back-btn" id="backBtn">المحطات</button>
+    </div>
+    <div id="recPlayer"></div>
+    <div id="recList"></div>
+  </section>
+
+</main>
+
+<!-- ===== Bottom player ===== -->
+<div class="player-bar">
+  <div class="player-in">
+    <div class="p-tile" id="barTile" aria-hidden="true">📻</div>
+    <div class="p-info">
+      <div class="p-name" id="barName"></div>
+      <div class="p-status" id="barStatus">متوقف</div>
+    </div>
+    <button class="bar-star" id="barStar" aria-label="المفضلة">☆</button>
+    <button class="bar-play" id="barPlay" aria-label="تشغيل / إيقاف">▶</button>
+    <div class="rec-wrap">
+      <button class="bar-rec" id="recBtn" aria-label="تسجيل"><span class="dot"></span></button>
+      <span class="rec-label" id="recLabel">سجّل</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Info sheet ===== -->
+<div class="sheet-wrap" id="sheetWrap">
+  <div class="sheet" role="dialog" aria-label="عن التطبيق">
+    <h2>📻 راديو عربي</h2>
+    <div class="ver">الإصدار 1.0.0</div>
+    <p id="infoText"></p>
+    <p>تسجيلاتك بتتحفظ على جهازك بس، ومش بتطلع برّه التطبيق.</p>
+    <button class="close-btn" id="sheetClose">تمام</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<audio id="liveAudio" preload="none"></audio>
+<audio id="recAudio" preload="metadata"></audio>
+
+<script>
+"use strict";
+const STATIONS = [{"id":"eg-quran-cairo","name":"إذاعة القرآن الكريم من القاهرة","country":"EG","countryAr":"مصر","cityAr":"القاهرة","category":"quran","categoryAr":"قرآن ودين","descAr":"تلاوات وبرامج دينية من القاهرة على مدار الساعة","streamUrl":"https://stream.radiojar.com/8s5u5tpdtwzuv","format":"mp3","bitrateKbps":64},{"id":"eg-nogoum","name":"نجوم FM 100.6","country":"EG","countryAr":"مصر","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني وبرامج ترفيهية مصرية","streamUrl":"https://stream.zeno.fm/qb1zvsykm98uv","format":"mp3","bitrateKbps":128},{"id":"eg-9090","name":"راديو 9090","country":"EG","countryAr":"مصر","cityAr":"القاهرة","category":"news","categoryAr":"أخبار","descAr":"أخبار وبرامج حوارية وأغاني من القاهرة","streamUrl":"https://9090streaming.mobtada.com/9090FMEGYPT","format":"mp3","bitrateKbps":64},{"id":"eg-mix","name":"ميكس FM 87.8","country":"EG","countryAr":"مصر","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني عربية وأجنبية خفيفة","streamUrl":"https://stream.zeno.fm/na3vpvn10qruv","format":"mp3","bitrateKbps":128},{"id":"eg-onsport","name":"أون سبورت FM","country":"EG","countryAr":"مصر","cityAr":null,"category":"sport","categoryAr":"رياضة","descAr":"رياضة مصرية وكورة على مدار الساعة","streamUrl":"https://carina.streamerr.co:2020/stream/OnSportFM","format":"mp3","bitrateKbps":96},{"id":"eg-omkalthom","name":"إذاعة أم كلثوم","country":"EG","countryAr":"مصر","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"طرب أصيل وأغاني كوكب الشرق","streamUrl":"https://stream.zeno.fm/zsgrfxg71s8uv","format":"mp3","bitrateKbps":128},{"id":"eg-mustafa-ismail","name":"إذاعة مصطفى إسماعيل","country":"EG","countryAr":"مصر","cityAr":null,"category":"quran","categoryAr":"قرآن ودين","descAr":"تلاوات الشيخ مصطفى إسماعيل","streamUrl":"https://qurango.net/radio/mustafa_ismail","format":"mp3","bitrateKbps":128},{"id":"eg-alghad","name":"قناة الغد الإخبارية — صوت البث","country":"EG","countryAr":"مصر","cityAr":null,"category":"news","categoryAr":"أخبار","descAr":"صوت بث قناة الغد الإخبارية المصرية على مدار الساعة","streamUrl":"https://eazyvwqssi.erbvr.com/alghadtv/alghadtv.m3u8","format":"hls","bitrateKbps":96},{"id":"sa-quran","name":"إذاعة القرآن الكريم السعودية","country":"SA","countryAr":"السعودية","cityAr":"الرياض","category":"quran","categoryAr":"قرآن ودين","descAr":"تلاوات وبرامج دينية من الرياض","streamUrl":"https://stream.radiojar.com/0tpy1h0kxtzuv","format":"mp3","bitrateKbps":64},{"id":"sa-alifalif","name":"ألف ألف FM","country":"SA","countryAr":"السعودية","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"برامج وأغاني خليجية وعربية","streamUrl":"https://alifalifjobs.com/radio/8000/AlifAlifLive.mp3","format":"mp3","bitrateKbps":128},{"id":"sa-tarateel","name":"إذاعة ترتيل","country":"SA","countryAr":"السعودية","cityAr":null,"category":"quran","categoryAr":"قرآن ودين","descAr":"ترتيل القرآن الكريم بأصوات قرّاء الحرمين","streamUrl":"https://radio.trtel.vip/","format":"mp3","bitrateKbps":96},{"id":"sa-riyadh","name":"إذاعة الرياض","country":"SA","countryAr":"السعودية","cityAr":"الرياض","category":"news","categoryAr":"أخبار","descAr":"أخبار وبرامج إذاعة الرياض الرسمية","streamUrl":"https://stream.zeno.fm/pdeizhgrtrstv","format":"mp3","bitrateKbps":128},{"id":"sa-alarabiya-fm","name":"العربية FM","country":"SA","countryAr":"السعودية","cityAr":null,"category":"news","categoryAr":"أخبار","descAr":"أخبار وبرامج قناة العربية الإخبارية","streamUrl":"https://fm.alarabiya.net/fm/myStream/playlist.m3u8","format":"hls","bitrateKbps":96},{"id":"ae-alarabiya99","name":"العربية 99","country":"AE","countryAr":"الإمارات","cityAr":"دبي","category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني عربية من دبي","streamUrl":"https://stream.radiojar.com/s1mygd1frxquv","format":"mp3","bitrateKbps":128},{"id":"ae-sharjah","name":"إذاعة الشارقة","country":"AE","countryAr":"الإمارات","cityAr":"الشارقة","category":"talk","categoryAr":"برامج وحوار","descAr":"برامج ثقافية ودينية من الشارقة","streamUrl":"https://l3.itworkscdn.net/smcradiolive/smcradiolive/icecast.audio","format":"aac","bitrateKbps":56},{"id":"ae-sharjah-quran","name":"قرآن الشارقة","country":"AE","countryAr":"الإمارات","cityAr":"الشارقة","category":"quran","categoryAr":"قرآن ودين","descAr":"إذاعة القرآن الكريم من الشارقة","streamUrl":"https://l3.itworkscdn.net/smcquranlive/quranradiolive/icecast.audio","format":"aac","bitrateKbps":56},{"id":"ae-skynews","name":"سكاي نيوز عربية — صوت البث","country":"AE","countryAr":"الإمارات","cityAr":"أبوظبي","category":"news","categoryAr":"أخبار","descAr":"صوت بث سكاي نيوز عربية الإخباري من أبوظبي","streamUrl":"https://stream.skynewsarabia.com/hls/sna.m3u8","format":"hls","bitrateKbps":96},{"id":"qa-alaraby","name":"راديو العربي","country":"QA","countryAr":"قطر","cityAr":"الدوحة","category":"talk","categoryAr":"برامج وحوار","descAr":"برامج ثقافية وموسيقى عربية من الدوحة","streamUrl":"https://l3.itworkscdn.net/alarabyradiolive/alarabyradio_audio/icecast.audio","format":"aac","bitrateKbps":56},{"id":"qa-awwab","name":"أوّاب — قرآن الدوحة","country":"QA","countryAr":"قطر","cityAr":"الدوحة","category":"quran","categoryAr":"قرآن ودين","descAr":"تلاوات قرآنية من الدوحة","streamUrl":"https://awwabradio.com/doha","format":"mp3","bitrateKbps":128},{"id":"qa-jazeera","name":"الجزيرة — صوت البث","country":"QA","countryAr":"قطر","cityAr":"الدوحة","category":"news","categoryAr":"أخبار","descAr":"صوت بث قناة الجزيرة الإخبارية من الدوحة","streamUrl":"https://live-hls-audio-web-aja.getaj.net/VOICE-AJA/index.m3u8","format":"hls","bitrateKbps":96},{"id":"qa-qatar-radio","name":"إذاعة قطر","country":"QA","countryAr":"قطر","cityAr":null,"category":"news","categoryAr":"أخبار","descAr":"أخبار وبرامج إذاعة قطر الرسمية","streamUrl":"https://live.kwikmotion.com/qmcqatarradiolive/qatarradio/playlist.m3u8","format":"hls","bitrateKbps":96},{"id":"kw-quran","name":"إذاعة القرآن الكريم — الكويت","country":"KW","countryAr":"الكويت","cityAr":null,"category":"quran","categoryAr":"قرآن ودين","descAr":"تلاوات وبرامج دينية","streamUrl":"https://radio.mp3islam.com/listen/quran_radio/radio.mp3","format":"aac","bitrateKbps":64},{"id":"kw-abdulbasit","name":"عبد الباسط عبد الصمد","country":"KW","countryAr":"الكويت","cityAr":null,"category":"quran","categoryAr":"قرآن ودين","descAr":"تلاوات الشيخ عبد الباسط عبد الصمد","streamUrl":"https://radio.mp3islam.com/listen/abdulbasit/radio.mp3","format":"aac","bitrateKbps":64},{"id":"kw-minshawi","name":"محمد صديق المنشاوي","country":"KW","countryAr":"الكويت","cityAr":null,"category":"quran","categoryAr":"قرآن ودين","descAr":"تلاوات الشيخ محمد صديق المنشاوي","streamUrl":"https://radio.mp3islam.com/listen/minshawi/radio.mp3","format":"aac","bitrateKbps":64},{"id":"kw-general","name":"إذاعة الكويت — البرنامج العام","country":"KW","countryAr":"الكويت","cityAr":null,"category":"news","categoryAr":"أخبار","descAr":"أخبار وبرامج إذاعة دولة الكويت","streamUrl":"https://kwtkrdota.cdn.mangomolo.com/k1rdo/k1rdo.stream_aac/chunklist.m3u8","format":"hls","bitrateKbps":96},{"id":"jo-hayat","name":"حياة FM","country":"JO","countryAr":"الأردن","cityAr":"عمّان","category":"talk","categoryAr":"برامج وحوار","descAr":"برامج اجتماعية ودينية من عمّان","streamUrl":"https://dc1.serverse.com/proxy/kjxwtpdt/stream","format":"aac","bitrateKbps":64},{"id":"jo-hala","name":"راديو هلا","country":"JO","countryAr":"الأردن","cityAr":null,"category":"talk","categoryAr":"برامج وحوار","descAr":"أخبار وأغاني من الأردن","streamUrl":"https://hala-alrayamedia.radioca.st/;","format":"mp3","bitrateKbps":160},{"id":"jo-mazaj","name":"مزاج FM","country":"JO","countryAr":"الأردن","cityAr":"عمّان","category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني عربية من عمّان","streamUrl":"https://mazajfm.ice.infomaniak.ch/mazajfm-192.mp3","format":"mp3","bitrateKbps":192},{"id":"jo-jeish","name":"جيش FM","country":"JO","countryAr":"الأردن","cityAr":null,"category":"talk","categoryAr":"برامج وحوار","descAr":"إذاعة القوات المسلحة الأردنية","streamUrl":"https://jeishfm-alrayamedia.radioca.st/;","format":"mp3","bitrateKbps":160},{"id":"lb-sawt","name":"صوت لبنان","country":"LB","countryAr":"لبنان","cityAr":"بيروت","category":"news","categoryAr":"أخبار","descAr":"أخبار وبرامج من بيروت","streamUrl":"https://l3.itworkscdn.net/itwaudio/9054/stream","format":"mp3","bitrateKbps":128},{"id":"lb-aghani","name":"أغاني أغاني 87.9","country":"LB","countryAr":"لبنان","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني لبنانية وعربية","streamUrl":"https://streaming.nrjaudio.fm/ou6pfgxp336f","format":"aac","bitrateKbps":128},{"id":"lb-jabal","name":"جبل لبنان","country":"LB","countryAr":"لبنان","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني وبرامج لبنانية","streamUrl":"https://streaming.nrjaudio.fm/ousra9m4z85f","format":"aac","bitrateKbps":128},{"id":"lb-fairuz","name":"راديو فيروز","country":"LB","countryAr":"لبنان","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني فيروز على مدار الساعة","streamUrl":"https://stream.zeno.fm/xkhnk4vee18uv","format":"mp3","bitrateKbps":128},{"id":"ma-aswat","name":"راديو أصوات","country":"MA","countryAr":"المغرب","cityAr":null,"category":"talk","categoryAr":"برامج وحوار","descAr":"برامج حوارية واجتماعية مغربية","streamUrl":"https://aswat.ice.infomaniak.ch/aswat-high.mp3","format":"mp3","bitrateKbps":128},{"id":"ma-hit","name":"هيت راديو المغرب","country":"MA","countryAr":"المغرب","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني شبابية عربية وعالمية","streamUrl":"https://hitradio-maroc.ice.infomaniak.ch/hitradio-maroc-128.mp3","format":"mp3","bitrateKbps":128},{"id":"ma-mars","name":"راديو مارس","country":"MA","countryAr":"المغرب","cityAr":null,"category":"sport","categoryAr":"رياضة","descAr":"رياضة مغربية وكورة","streamUrl":"https://radiomars.ice.infomaniak.ch/radiomars-128.mp3","format":"mp3","bitrateKbps":128},{"id":"ma-medi1tarab","name":"ميدي 1 طرب","country":"MA","countryAr":"المغرب","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"طرب عربي أصيل من ميدي 1","streamUrl":"https://cdn.live.easybroadcast.io/medi1radio/Tarab","format":"mp3","bitrateKbps":128},{"id":"dz-hits1","name":"Hits 1 Algérie","country":"DZ","countryAr":"الجزائر","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني جزائرية وعربية","streamUrl":"https://radio12.pro-fhi.net/listen/whmnrlow/stream","format":"mp3","bitrateKbps":192},{"id":"dz-antinea","name":"Antinea Radio","country":"DZ","countryAr":"الجزائر","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"موسيقى جزائرية وعالمية","streamUrl":"https://listen.radioking.com/radio/6640/stream/347","format":"mp3","bitrateKbps":128},{"id":"dz-awwab","name":"أوّاب — قرآن الجزائر","country":"DZ","countryAr":"الجزائر","cityAr":null,"category":"quran","categoryAr":"قرآن ودين","descAr":"تلاوات قرآنية من الجزائر","streamUrl":"https://awwabradio.com/algiers","format":"mp3","bitrateKbps":128},{"id":"dz-jow","name":"جو شرقي","country":"DZ","countryAr":"الجزائر","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني شرقية وطرب","streamUrl":"https://azuracast.dataplayapps.com/listen/jow_oriental/radio.mp3","format":"mp3","bitrateKbps":192},{"id":"dz-chaine1","name":"القناة الأولى — الإذاعة الجزائرية","country":"DZ","countryAr":"الجزائر","cityAr":null,"category":"news","categoryAr":"أخبار","descAr":"أخبار وبرامج الإذاعة الوطنية الجزائرية","streamUrl":"https://webradio1.tda.dz:8001/Chaine1_64K.mp3","format":"mp3","bitrateKbps":64},{"id":"tn-mosaique","name":"موزاييك FM","country":"TN","countryAr":"تونس","cityAr":null,"category":"talk","categoryAr":"برامج وحوار","descAr":"أخبار وبرامج وأغاني تونسية","streamUrl":"https://radio.mosaiquefm.net/mosalive","format":"mp3","bitrateKbps":96},{"id":"tn-diwan","name":"ديوان FM","country":"TN","countryAr":"تونس","cityAr":"صفاقس","category":"talk","categoryAr":"برامج وحوار","descAr":"برامج وأغاني من صفاقس","streamUrl":"https://streaming.diwanfm.net/stream","format":"mp3","bitrateKbps":128},{"id":"tn-zitouna","name":"الزيتونة FM","country":"TN","countryAr":"تونس","cityAr":null,"category":"quran","categoryAr":"قرآن ودين","descAr":"إذاعة دينية تونسية","streamUrl":"https://radio.radiotunisienne.tn/radiozaitouna","format":"mp3","bitrateKbps":192},{"id":"tn-jawhara","name":"جوهرة FM","country":"TN","countryAr":"تونس","cityAr":"سوسة","category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني وبرامج من سوسة","streamUrl":"https://streaming2.toutech.net/jawharafm","format":"mp3","bitrateKbps":128},{"id":"iq-sumer","name":"سومر FM","country":"IQ","countryAr":"العراق","cityAr":"بغداد","category":"talk","categoryAr":"برامج وحوار","descAr":"أخبار وأغاني عراقية من بغداد","streamUrl":"https://l3.itworkscdn.net/itwaudio/9012/stream","format":"mp3","bitrateKbps":128},{"id":"iq-hawa","name":"هوى دجلة","country":"IQ","countryAr":"العراق","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني عراقية وعربية","streamUrl":"https://listen.radioking.com/radio/96766/stream/136030","format":"mp3","bitrateKbps":192},{"id":"iq-rasheed","name":"الرشيد FM","country":"IQ","countryAr":"العراق","cityAr":"بغداد","category":"talk","categoryAr":"برامج وحوار","descAr":"برامج وأغاني من بغداد","streamUrl":"https://streaming.shoutcast.com/alrasheed-fm","format":"mp3","bitrateKbps":128},{"id":"ps-raya","name":"راية FM","country":"PS","countryAr":"فلسطين","cityAr":null,"category":"talk","categoryAr":"برامج وحوار","descAr":"أخبار وأغاني فلسطينية","streamUrl":"https://rstream.hadara.ps/proxy/raya/stream","format":"mp3","bitrateKbps":128},{"id":"ps-ajyal","name":"أجيال","country":"PS","countryAr":"فلسطين","cityAr":"رام الله","category":"talk","categoryAr":"برامج وحوار","descAr":"شبكة أجيال الإذاعية من رام الله","streamUrl":"https://streamer.mada.ps:8208/ajyal","format":"mp3","bitrateKbps":128},{"id":"ps-alhara","name":"راديو الحارة","country":"PS","countryAr":"فلسطين","cityAr":"بيت لحم","category":"music","categoryAr":"أغاني وموسيقى","descAr":"موسيقى وثقافة من بيت لحم","streamUrl":"https://stream.radioalhara.net/ra","format":"mp3","bitrateKbps":128},{"id":"ps-gaza","name":"غزة FM 106.3","country":"PS","countryAr":"فلسطين","cityAr":"غزة","category":"news","categoryAr":"أخبار","descAr":"أخبار وبرامج من غزة","streamUrl":"https://c2.radioboss.fm:8961/stream","format":"mp3","bitrateKbps":128},{"id":"sy-nasaem","name":"راديو نسائم","country":"SY","countryAr":"سوريا","cityAr":null,"category":"quran","categoryAr":"قرآن ودين","descAr":"أناشيد وبرامج دينية سورية","streamUrl":"https://stream.zeno.fm/u1wbm3k7gxquv","format":"mp3","bitrateKbps":96},{"id":"sy-tayf","name":"طيف FM","country":"SY","countryAr":"سوريا","cityAr":null,"category":"talk","categoryAr":"برامج وحوار","descAr":"صدى السوريين — أخبار وأغاني","streamUrl":"https://stream.zeno.fm/xbohf8qf5uauv","format":"mp3","bitrateKbps":128},{"id":"om-hala","name":"هلا FM عُمان","country":"OM","countryAr":"عُمان","cityAr":"مسقط","category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني وبرامج عُمانية من مسقط","streamUrl":"https://listen-halafm.sharp-stream.com/halafmlow.mp3","format":"mp3","bitrateKbps":64},{"id":"om-muscat","name":"مسقط FM","country":"OM","countryAr":"عُمان","cityAr":"مسقط","category":"talk","categoryAr":"برامج وحوار","descAr":"برامج وأغاني من مسقط","streamUrl":"https://stream.aiir.com/r9fyk1khuywtv","format":"mp3","bitrateKbps":128},{"id":"om-soradio","name":"سو راديو عُمان","country":"OM","countryAr":"عُمان","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"موسيقى وبرامج عُمانية","streamUrl":"https://listen-soradio.sharp-stream.com/soradio_high.mp3","format":"mp3","bitrateKbps":128},{"id":"bh-awwab","name":"أوّاب — قرآن المنامة","country":"BH","countryAr":"البحرين","cityAr":"المنامة","category":"quran","categoryAr":"قرآن ودين","descAr":"تلاوات قرآنية من المنامة","streamUrl":"https://awwabradio.com/manama","format":"mp3","bitrateKbps":128},{"id":"bh-ummah","name":"صوت الأمة","country":"BH","countryAr":"البحرين","cityAr":null,"category":"quran","categoryAr":"قرآن ودين","descAr":"برامج دينية من البحرين","streamUrl":"https://mediati.me/radio/8010/radio.mp3","format":"mp3","bitrateKbps":32},{"id":"bh-bahrain93","name":"إذاعة البحرين 93.3","country":"BH","countryAr":"البحرين","cityAr":null,"category":"news","categoryAr":"أخبار","descAr":"أخبار وبرامج إذاعة البحرين الرسمية","streamUrl":"https://5c7b683162943.streamlock.net/live/ngrp:radio-93-3_all/playlist.m3u8","format":"hls","bitrateKbps":96},{"id":"intl-bbc","name":"بي بي سي عربي","country":"INTL","countryAr":"دولي","cityAr":null,"category":"news","categoryAr":"أخبار","descAr":"أخبار وبرامج BBC بالعربية","streamUrl":"https://stream.live.vc.bbcmedia.co.uk/bbc_arabic_radio","format":"mp3","bitrateKbps":56},{"id":"intl-mcd","name":"مونت كارلو الدولية","country":"INTL","countryAr":"دولي","cityAr":"باريس","category":"news","categoryAr":"أخبار","descAr":"أخبار وبرامج عربية من باريس على مدار الساعة","streamUrl":"https://montecarlodoualiya128k.ice.infomaniak.ch/mc-doualiya.mp3","format":"mp3","bitrateKbps":128}];
+const FLAGS = {EG:"🇪🇬",SA:"🇸🇦",AE:"🇦🇪",QA:"🇶🇦",KW:"🇰🇼",JO:"🇯🇴",LB:"🇱🇧",MA:"🇲🇦",DZ:"🇩🇿",TN:"🇹🇳",IQ:"🇮🇶",PS:"🇵🇸",SY:"🇸🇾",OM:"🇴🇲",BH:"🇧🇭",INTL:"🌍"};
+const CATEGORY_ORDER = ["news","music","quran","talk","sport"];
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtTime = s => { s = Math.max(0, Math.round(s || 0)); return String(Math.floor(s/60)).padStart(2,"0") + ":" + String(s%60).padStart(2,"0"); };
+const fmtSize = b => { b = Number(b) || 0; return b > 1048576 ? (b/1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b/1024)) + " KB"; };
+function fmtDate(v){
+  if(!v) return "";
+  const d = new Date(v);
+  if(isNaN(d.getTime())) return String(v);
+  try{ return d.toLocaleString("ar-EG",{day:"numeric",month:"long",year:"numeric",hour:"numeric",minute:"2-digit"}); }
+  catch(e){ return d.toLocaleString(); }
+}
+function store(key, fallback){
+  try{ const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; }
+  catch(e){ return fallback; }
+}
+function save(key, value){ try{ localStorage.setItem(key, JSON.stringify(value)); }catch(e){} }
+function norm(s){
+  return String(s || "").toLowerCase()
+    .replace(/[ً-ٰٟ]/g,"")
+    .replace(/[إأآا]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي")
+    .trim();
+}
+const isHls = s => s.format === "hls" || /\.m3u8($|\?)/i.test(s.streamUrl);
+const placeOf = s => s.countryAr + (s.cityAr ? " · " + s.cityAr : "");
+
+/* ---------- Native plugin (mirrors german-radio-ios) ---------- */
+let RadioNative = null;
+try{
+  if(window.Capacitor){
+    RadioNative = (window.Capacitor.registerPlugin ? window.Capacitor.registerPlugin("RadioNative") : null)
+      || (window.Capacitor.Plugins && window.Capacitor.Plugins.RadioNative) || null;
+  }
+}catch(e){ RadioNative = null; }
+const NATIVE_MSG = "التسجيل متاح داخل تطبيق الآيفون";
+function needNative(){ if(!RadioNative){ toast(NATIVE_MSG, true); return false; } return true; }
+
+/* ---------- Toast ---------- */
+let toastTimer = null;
+function toast(msg, isError){
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.toggle("error", !!isError);
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 3600);
+}
+
+/* ---------- Theme + info ---------- */
+try{ if(localStorage.getItem("arRadioTheme") === "light") document.body.classList.add("light"); }catch(e){}
+function syncThemeBtn(){ $("themeBtn").textContent = document.body.classList.contains("light") ? "☀️" : "🌙"; }
+syncThemeBtn();
+$("themeBtn").onclick = () => {
+  document.body.classList.toggle("light");
+  try{ localStorage.setItem("arRadioTheme", document.body.classList.contains("light") ? "light" : "dark"); }catch(e){}
+  syncThemeBtn();
+};
+$("infoText").textContent = "راديو عربي — " + STATIONS.length + " محطة عربية مباشرة، مصر أولاً وبعدها الدول العربية. اسمع وسجّل من نفس المكان.";
+$("infoBtn").onclick = () => $("sheetWrap").classList.add("open");
+$("sheetClose").onclick = () => $("sheetWrap").classList.remove("open");
+$("sheetWrap").addEventListener("click", e => { if(e.target === $("sheetWrap")) $("sheetWrap").classList.remove("open"); });
+
+/* ---------- State ---------- */
+let countryFilter = "ALL", categoryFilter = "ALL", favTab = "all";
+let selected = STATIONS[0];          // station shown in the bottom bar
+let playingId = null;                // station actually streaming
+let connecting = false;
+let currentProgram = null;           // {stationId, title}
+const favs = new Set(store("arRadioFavs", []));
+let recent = store("arRadioRecent", []);
+if(!Array.isArray(recent)) recent = [];
+const liveAudio = $("liveAudio"), recAudio = $("recAudio");
+
+/* ---------- Filter pills (counts derived from data) ---------- */
+function renderCountryPills(){
+  const order = [], counts = {}, names = {};
+  STATIONS.forEach(s => {
+    if(!(s.country in counts)){ order.push(s.country); counts[s.country] = 0; names[s.country] = s.countryAr; }
+    counts[s.country]++;
+  });
+  const box = $("countryPills"); box.innerHTML = "";
+  const mk = (code, label) => {
+    const b = document.createElement("button");
+    b.className = "pill" + (countryFilter === code ? " active-teal" : "");
+    b.innerHTML = esc(label) + ' <span class="n">' + (code === "ALL" ? STATIONS.length : counts[code]) + "</span>";
+    b.onclick = () => { countryFilter = code; renderCountryPills(); renderStations(); };
+    box.appendChild(b);
+  };
+  mk("ALL", "الكل");
+  order.forEach(code => mk(code, (FLAGS[code] || "🌍") + " " + names[code]));
+}
+function renderCategoryPills(){
+  const counts = {}, names = {};
+  STATIONS.forEach(s => { counts[s.category] = (counts[s.category] || 0) + 1; names[s.category] = s.categoryAr; });
+  const box = $("categoryPills"); box.innerHTML = "";
+  const mk = (code, label, n) => {
+    const b = document.createElement("button");
+    b.className = "pill" + (categoryFilter === code ? " active-orange" : "");
+    b.innerHTML = esc(label) + ' <span class="n">' + n + "</span>";
+    b.onclick = () => { categoryFilter = code; renderCategoryPills(); renderStations(); };
+    box.appendChild(b);
+  };
+  mk("ALL", "الكل", STATIONS.length);
+  CATEGORY_ORDER.filter(c => counts[c]).forEach(c => mk(c, names[c], counts[c]));
+}
+
+/* ---------- Favourites / recent ---------- */
+function toggleFav(id){
+  if(favs.has(id)) favs.delete(id); else favs.add(id);
+  save("arRadioFavs", [...favs]);
+  renderFavChips(); renderStations(); syncBar();
+}
+document.querySelectorAll("#favTabs button").forEach(b => b.onclick = () => {
+  favTab = b.dataset.tab;
+  document.querySelectorAll("#favTabs button").forEach(x => x.classList.toggle("active", x === b));
+  renderFavChips();
+});
+function renderFavChips(){
+  const favIds = [...favs].filter(id => STATIONS.some(s => s.id === id));
+  const recentIds = recent.filter(id => STATIONS.some(s => s.id === id));
+  $("favCount").textContent = favIds.length;
+  $("recentCount").textContent = recentIds.length;
+  let ids;
+  if(favTab === "fav") ids = favIds;
+  else if(favTab === "recent") ids = recentIds;
+  else { ids = []; favIds.concat(recentIds).forEach(id => { if(!ids.includes(id)) ids.push(id); }); }
+  const box = $("favChips"); box.innerHTML = "";
+  const empty = $("favEmpty");
+  if(!ids.length){
+    empty.hidden = false;
+    empty.textContent = favTab === "fav"
+      ? "لسه مفيش محطات مفضلة. دوس على النجمة جنب أي محطة عشان تضيفها هنا."
+      : favTab === "recent"
+        ? "لسه ما سمعتش حاجة. شغّل أي محطة وهتظهر هنا."
+        : "محطاتك المفضلة واللي سمعتها قريب هتظهر هنا.";
+    return;
+  }
+  empty.hidden = true;
+  ids.forEach(id => {
+    const s = STATIONS.find(x => x.id === id);
+    const b = document.createElement("button");
+    b.className = "chip" + (playingId === s.id ? " playing" : "");
+    b.innerHTML = '<span class="tile" aria-hidden="true">📻</span><span style="min-width:0">' +
+      '<span class="c-name">' + esc(s.name) + '</span><br>' +
+      '<span class="c-sub">' + (favs.has(id) ? "★ " : "") + esc(placeOf(s)) + "</span></span>";
+    b.onclick = () => toggleStation(s);
+    box.appendChild(b);
+  });
+}
+
+/* ---------- Station list ---------- */
+function filteredStations(){
+  const q = norm($("searchInput").value);
+  return STATIONS.filter(s =>
+    (countryFilter === "ALL" || s.country === countryFilter) &&
+    (categoryFilter === "ALL" || s.category === categoryFilter) &&
+    (!q || norm(s.name + " " + (s.cityAr || "") + " " + s.countryAr + " " + s.categoryAr + " " + s.descAr).includes(q))
+  );
+}
+function renderStations(){
+  const shown = filteredStations();
+  const filtering = countryFilter !== "ALL" || categoryFilter !== "ALL" || norm($("searchInput").value);
+  $("countLine").textContent = filtering
+    ? "عرض " + shown.length + " من " + STATIONS.length + " محطة عربية مباشرة"
+    : "عرض جميع المحطات (" + STATIONS.length + " محطة عربية مباشرة)";
+  const list = $("stationList"); list.innerHTML = "";
+  if(!shown.length){
+    list.innerHTML = '<div class="empty">مفيش محطات مطابقة لبحثك. جرّب كلمة تانية أو امسح الفلاتر.</div>';
+    return;
+  }
+  shown.forEach(s => {
+    const isPlaying = playingId === s.id;
+    const d = document.createElement("div");
+    d.className = "station" + (isPlaying || (selected && selected.id === s.id && connecting) ? " playing" : "");
+    d.innerHTML =
+      '<button class="play-square" aria-label="تشغيل / إيقاف ' + esc(s.name) + '">' + (isPlaying ? "❚❚" : "▶") + "</button>" +
+      '<div class="info">' +
+        '<div class="name">' + esc(s.name) + "</div>" +
+        '<div class="meta"><span>' + (FLAGS[s.country] || "🌍") + " " + esc(placeOf(s)) + '</span>' +
+        '<span class="cat-pill">' + esc(s.categoryAr) + "</span></div>" +
+        '<div class="desc">' + esc(s.descAr) + "</div>" +
+        '<div class="fmt">' + esc(s.format.toUpperCase()) + " · " + s.bitrateKbps + " kbps</div>" +
+      "</div>" +
+      '<button class="star-btn' + (favs.has(s.id) ? " on" : "") + '" aria-label="المفضلة">' + (favs.has(s.id) ? "★" : "☆") + "</button>";
+    d.querySelector(".play-square").onclick = () => toggleStation(s);
+    d.querySelector(".star-btn").onclick = () => toggleFav(s.id);
+    list.appendChild(d);
+  });
+}
+$("searchInput").addEventListener("input", renderStations);
+
+/* ---------- Live playback ---------- */
+function syncBar(){
+  const s = selected;
+  $("barTile").textContent = s ? (s.name.trim().charAt(0) || "📻") : "📻";
+  $("barName").textContent = s ? s.name : "راديو عربي";
+  const st = $("barStatus");
+  if(recording){
+    st.textContent = "● بيسجّل دلوقتي — " + (s ? s.name : "");
+    st.className = "p-status rec";
+  } else if(playingId && s && playingId === s.id){
+    const prog = (currentProgram && currentProgram.stationId === s.id) ? currentProgram.title : "";
+    st.textContent = "مباشر" + (prog ? " · " + prog : " · " + placeOf(s));
+    st.className = "p-status live";
+  } else if(connecting){
+    st.textContent = "جارٍ الاتصال...";
+    st.className = "p-status";
+  } else {
+    st.textContent = "متوقف";
+    st.className = "p-status";
+  }
+  $("barPlay").textContent = playingId ? "❚❚" : "▶";
+  const star = $("barStar");
+  const on = s && favs.has(s.id);
+  star.textContent = on ? "★" : "☆";
+  star.classList.toggle("on", !!on);
+}
+function setMediaSession(s, title){
+  if(!("mediaSession" in navigator)) return;
+  try{
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: title || s.name, artist: s.name, album: "راديو عربي"
+    });
+  }catch(e){}
+}
+if("mediaSession" in navigator){
+  try{
+    navigator.mediaSession.setActionHandler("play", () => { if(selected) playStation(selected); });
+    navigator.mediaSession.setActionHandler("pause", () => stopLive());
+    navigator.mediaSession.setActionHandler("stop", () => stopLive());
+  }catch(e){}
+}
+async function toggleStation(s){
+  if(playingId === s.id || (connecting && selected && selected.id === s.id)){
+    if(recording){
+      if(!confirm("التسجيل شغال. توقف المحطة وتحفظ التسجيل؟")) return;
+      await stopRecording();
+    }
+    stopLive();
+    return;
+  }
+  if(recording){ toast("وقف التسجيل الأول قبل ما تغيّر المحطة.", true); return; }
+  playStation(s);
+}
+async function playStation(s){
+  selected = s;
+  stopRecPlayback();
+  connecting = true; playingId = null;
+  if(currentProgram && currentProgram.stationId !== s.id) currentProgram = null;
+  recent = [s.id, ...recent.filter(id => id !== s.id)].slice(0, 12);
+  save("arRadioRecent", recent);
+  renderStations(); renderFavChips(); syncBar();
+  liveAudio.src = s.streamUrl;
+  try{
+    await liveAudio.play();
+    playingId = s.id; connecting = false;
+    setMediaSession(s, currentProgram && currentProgram.stationId === s.id ? currentProgram.title : "");
+    renderStations(); renderFavChips(); syncBar();
+    fetchProgramTitle(s);
+  }catch(e){
+    connecting = false; playingId = null;
+    liveAudio.removeAttribute("src"); liveAudio.load();
+    renderStations(); renderFavChips(); syncBar();
+    toast("المحطة ما اشتغلتش. اتأكد من النت وجرّب تاني.", true);
+  }
+}
+function stopLive(){
+  liveAudio.pause();
+  liveAudio.removeAttribute("src");
+  liveAudio.load();
+  playingId = null; connecting = false;
+  renderStations(); renderFavChips(); syncBar();
+}
+liveAudio.addEventListener("playing", () => {
+  if(selected && liveAudio.src){ playingId = selected.id; connecting = false; renderStations(); syncBar(); }
+});
+liveAudio.addEventListener("waiting", () => {
+  if(playingId){ connecting = true; syncBar(); }
+});
+liveAudio.addEventListener("error", () => {
+  if(!liveAudio.getAttribute("src")) return;
+  playingId = null; connecting = false;
+  renderStations(); syncBar();
+  toast("البث وقف أو المحطة مش متاحة دلوقتي. جرّب تاني.", true);
+});
+$("barPlay").onclick = () => { if(selected) toggleStation(selected); };
+$("barStar").onclick = () => { if(selected) toggleFav(selected.id); };
+
+/* ---------- Program title (ICY StreamTitle via native) ---------- */
+function cleanTitle(t){
+  t = String(t || "").replace(/\s+/g, " ").trim();
+  if(!t || /^\(?\d[\d\s/()-]{6,}\)?$/.test(t)) return "";
+  return t;
+}
+async function fetchProgramTitle(s){
+  if(!s || isHls(s) || !RadioNative || !RadioNative.streamTitle) return;
+  try{
+    const r = await RadioNative.streamTitle({url: s.streamUrl});
+    const t = cleanTitle(r && r.title);
+    if(t && playingId === s.id){
+      currentProgram = {stationId: s.id, title: t};
+      setMediaSession(s, t);
+      syncBar();
+    }
+  }catch(e){ /* keep «مباشر» only — never invent a program name */ }
+}
+setInterval(() => {
+  if(playingId && selected && playingId === selected.id) fetchProgramTitle(selected);
+}, 60000);
+
+/* ---------- Recording ---------- */
+let recording = false, recStart = 0, recTimer = null;
+function tickRec(){ $("recLabel").textContent = fmtTime((Date.now() - recStart) / 1000); }
+$("recBtn").onclick = () => { recording ? stopRecording() : startRecording(); };
+async function startRecording(){
+  if(!needNative()) return;
+  if(!playingId || !selected){ toast("شغّل محطة الأول عشان تسجّل.", true); return; }
+  const s = selected;
+  if(isHls(s)) toast("المحطة دي HLS، التسجيل ممكن يفشل — هنحاول برضه.");
+  try{
+    const progTitle = (currentProgram && currentProgram.stationId === s.id) ? currentProgram.title : "";
+    await RadioNative.startRecording({url: s.streamUrl, stationName: s.name, programTitle: progTitle});
+    recording = true; recStart = Date.now();
+    $("recBtn").classList.add("recording");
+    $("recLabel").classList.add("on");
+    tickRec(); recTimer = setInterval(tickRec, 500);
+    syncBar();
+    toast("بدأ التسجيل (" + s.format.toUpperCase() + ") — " + s.name);
+  }catch(e){
+    toast("التسجيل ما بدأش: " + String((e && e.message) || e), true);
+  }
+}
+async function stopRecording(){
+  if(!recording) return;
+  recording = false; clearInterval(recTimer);
+  $("recBtn").classList.remove("recording");
+  $("recLabel").classList.remove("on");
+  $("recLabel").textContent = "سجّل";
+  syncBar();
+  try{
+    const info = await RadioNative.stopRecording();
+    const dur = info && info.durationSec ? " · " + fmtTime(info.durationSec) : "";
+    toast("اتحفظ التسجيل في تسجيلاتي" + dur);
+    loadRecordings();
+  }catch(e){
+    toast("التسجيل ما اتحفظش: " + String((e && e.message) || e), true);
+  }
+}
+
+/* ---------- Recordings view ---------- */
+let recordings = [], selFile = null, playingFile = null;
+let abA = null, abB = null, recSpeed = 1;
+const recTitle = r => r.title || (r.programTitle ? ((r.stationName || "") + " — " + r.programTitle) : (r.stationName || r.fileName));
+const recSize = r => (r.size != null ? r.size : r.sizeBytes);
+function fileSrc(r){
+  try{ if(window.Capacitor && window.Capacitor.convertFileSrc) return window.Capacitor.convertFileSrc(r.path); }catch(e){}
+  return r.path;
+}
+function showView(rec){
+  $("stationsView").hidden = rec;
+  $("recordingsView").hidden = !rec;
+  window.scrollTo(0, 0);
+  if(rec) loadRecordings();
+}
+$("recViewBtn").onclick = () => showView($("recordingsView").hidden);
+$("backBtn").onclick = () => showView(false);
+
+async function loadRecordings(){
+  if(!RadioNative){
+    recordings = [];
+    $("recBadge").textContent = "0";
+    if(!$("recordingsView").hidden){
+      $("recPlayer").innerHTML = "";
+      $("recList").innerHTML = '<div class="empty">' + esc(NATIVE_MSG) + "<br>افتح التطبيق على الآيفون عشان تسمع تسجيلاتك.</div>";
+    }
+    return;
+  }
+  try{
+    const res = await RadioNative.listRecordings();
+    recordings = (res && res.recordings) || [];
+    if(!recordings.some(r => r.fileName === selFile)) selFile = recordings.length ? recordings[0].fileName : null;
+    $("recBadge").textContent = recordings.length;
+    if(!$("recordingsView").hidden) renderRecordings();
+  }catch(e){
+    if(!$("recordingsView").hidden)
+      $("recList").innerHTML = '<div class="empty">ما قدرناش نقرا التسجيلات: ' + esc(String((e && e.message) || e)) + "</div>";
+  }
+}
+function selRecording(){ return recordings.find(r => r.fileName === selFile) || null; }
+function renderRecordings(){
+  renderRecPlayer();
+  const box = $("recList"); box.innerHTML = "";
+  if(!recordings.length){
+    box.innerHTML = '<div class="empty">لسه مفيش تسجيلات.<br>شغّل محطة ودوس على زر التسجيل الأحمر تحت، والتسجيل هيظهر هنا.</div>';
+    return;
+  }
+  recordings.forEach(r => {
+    const isPlaying = playingFile === r.fileName && !recAudio.paused;
+    const d = document.createElement("div");
+    d.className = "card rec-item" + (isPlaying ? " playing" : "");
+    d.innerHTML =
+      '<div class="r-title">' + esc(recTitle(r)) + "</div>" +
+      '<div class="r-meta">' + esc([fmtDate(r.createdAt), r.durationSec ? fmtTime(r.durationSec) : "", fmtSize(recSize(r))].filter(Boolean).join(" · ")) + "</div>" +
+      '<div class="btn-row">' +
+        '<button class="act-play">' + (isPlaying ? "❚❚ وقف" : "▶ اسمع") + "</button>" +
+        '<button class="act-share">مشاركة</button>' +
+        '<button class="act-delete danger">حذف</button>' +
+      "</div>";
+    d.querySelector(".act-play").onclick = () => { selFile = r.fileName; toggleRecPlayback(r); };
+    d.querySelector(".act-share").onclick = () => shareRecording(r);
+    d.querySelector(".act-delete").onclick = () => deleteRecording(r);
+    box.appendChild(d);
+  });
+}
+function renderRecPlayer(){
+  const r = selRecording(), box = $("recPlayer");
+  if(!r){ box.innerHTML = ""; return; }
+  const isPlaying = playingFile === r.fileName && !recAudio.paused;
+  box.innerHTML =
+    '<div class="card rec-player">' +
+      '<div class="rp-title">' + esc(recTitle(r)) + "</div>" +
+      '<div class="rp-meta">' + esc([r.stationName || "", fmtDate(r.createdAt), fmtSize(recSize(r))].filter(Boolean).join(" · ")) + "</div>" +
+      '<input type="range" class="seek" id="seek" min="0" max="1000" value="0" aria-label="موضع التشغيل">' +
+      '<div class="times"><span id="curTime">00:00</span><span id="durTime">' + fmtTime(r.durationSec) + "</span></div>" +
+      '<div class="transport">' +
+        '<button class="skip" id="back10">-10s</button>' +
+        '<button class="rp-play" id="recPlayBtn" aria-label="تشغيل / إيقاف">' + (isPlaying ? "❚❚" : "▶") + "</button>" +
+        '<button class="skip" id="fwd10">+10s</button>' +
+      "</div>" +
+      '<div class="group-label">السرعة</div>' +
+      '<div class="btn-row" id="speedRow">' +
+        [0.75, 1, 1.25, 1.5].map(v =>
+          '<button data-speed="' + v + '" class="' + (recSpeed === v ? "active" : "") + '">' + v + "x</button>").join("") +
+      "</div>" +
+      '<div class="group-label">تكرار A–B</div>' +
+      '<div class="btn-row">' +
+        '<button id="setA">' + (abA !== null ? "A: " + fmtTime(abA) : "حدّد A") + "</button>" +
+        '<button id="setB">' + (abB !== null ? "B: " + fmtTime(abB) : "حدّد B") + "</button>" +
+        '<button id="clearAB">إلغاء التكرار</button>' +
+      "</div>" +
+      '<div class="btn-row" style="margin-top:8px">' +
+        '<button id="playerShare">مشاركة</button>' +
+        '<button id="playerDelete" class="danger">حذف</button>' +
+      "</div>" +
+    "</div>";
+  $("recPlayBtn").onclick = () => toggleRecPlayback(r);
+  $("back10").onclick = () => { ensureRecLoaded(r); recAudio.currentTime = Math.max(0, (recAudio.currentTime || 0) - 10); };
+  $("fwd10").onclick = () => { ensureRecLoaded(r); recAudio.currentTime = (recAudio.currentTime || 0) + 10; };
+  $("seek").addEventListener("input", e => {
+    ensureRecLoaded(r);
+    const dur = recAudio.duration || r.durationSec || 0;
+    if(dur) recAudio.currentTime = dur * Number(e.target.value) / 1000;
+  });
+  document.querySelectorAll("#speedRow button").forEach(b => b.onclick = () => {
+    recSpeed = Number(b.dataset.speed);
+    recAudio.playbackRate = recSpeed;
+    renderRecPlayer();
+  });
+  $("setA").onclick = () => {
+    ensureRecLoaded(r);
+    abA = recAudio.currentTime || 0;
+    if(abB !== null && abB <= abA) abB = null;
+    renderRecPlayer();
+  };
+  $("setB").onclick = () => {
+    ensureRecLoaded(r);
+    const t = recAudio.currentTime || 0;
+    if(abA !== null && t > abA){ abB = t; recAudio.currentTime = abA; recAudio.play().catch(() => {}); }
+    else if(abA === null && t > 0){ abA = 0; abB = t; }
+    else { toast("حدّد A الأول، وبعدين B بعدها.", true); return; }
+    renderRecPlayer();
+  };
+  $("clearAB").onclick = () => { abA = null; abB = null; renderRecPlayer(); };
+  $("playerShare").onclick = () => shareRecording(r);
+  $("playerDelete").onclick = () => deleteRecording(r);
+  syncRecPlayerUI();
+}
+function ensureRecLoaded(r){
+  if(playingFile !== r.fileName){
+    if(playingId || connecting) stopLive();
+    recAudio.src = fileSrc(r);
+    recAudio.playbackRate = recSpeed;
+    playingFile = r.fileName;
+    abA = null; abB = null;
+  }
+}
+function toggleRecPlayback(r){
+  selFile = r.fileName;
+  if(playingFile === r.fileName && !recAudio.paused){ recAudio.pause(); renderRecordings(); return; }
+  ensureRecLoaded(r);
+  recAudio.playbackRate = recSpeed;
+  recAudio.play().catch(() => toast("التسجيل ما اشتغلش.", true));
+  renderRecordings();
+}
+function stopRecPlayback(){ if(!recAudio.paused) recAudio.pause(); }
+function syncRecPlayerUI(){
+  const r = selRecording(); if(!r) return;
+  const seek = $("seek"); if(!seek) return;
+  const dur = recAudio.duration || r.durationSec || 0;
+  const cur = playingFile === r.fileName ? (recAudio.currentTime || 0) : 0;
+  seek.value = dur ? Math.round(cur / dur * 1000) : 0;
+  $("curTime").textContent = fmtTime(cur);
+  $("durTime").textContent = fmtTime(dur);
+  const pb = $("recPlayBtn");
+  if(pb) pb.textContent = (playingFile === r.fileName && !recAudio.paused) ? "❚❚" : "▶";
+}
+["play","pause","ended"].forEach(ev => recAudio.addEventListener(ev, () => {
+  if(!$("recordingsView").hidden) renderRecordings();
+}));
+recAudio.addEventListener("timeupdate", () => {
+  syncRecPlayerUI();
+  if(abA !== null && abB !== null && recAudio.currentTime >= abB) recAudio.currentTime = abA;
+});
+async function shareRecording(r){
+  if(!needNative()) return;
+  try{ await RadioNative.shareRecording({fileName: r.fileName}); }
+  catch(e){ toast("المشاركة ما تمتش: " + String((e && e.message) || e), true); }
+}
+async function deleteRecording(r){
+  if(!needNative()) return;
+  if(!confirm("تحذف التسجيل ده؟")) return;
+  if(playingFile === r.fileName){ stopRecPlayback(); recAudio.removeAttribute("src"); recAudio.load(); playingFile = null; }
+  try{
+    await RadioNative.deleteRecording({fileName: r.fileName});
+    toast("اتحذف التسجيل.");
+    loadRecordings();
+  }catch(e){
+    toast("الحذف ما تمش: " + String((e && e.message) || e), true);
+  }
+}
+
+/* ---------- Init ---------- */
+renderCountryPills();
+renderCategoryPills();
+renderFavChips();
+renderStations();
+syncBar();
+loadRecordings();
+</script>
+</body>
+</html>
