@@ -303,7 +303,7 @@
 <div class="sheet-wrap" id="sheetWrap">
   <div class="sheet" role="dialog" aria-label="عن التطبيق">
     <h2>📻 راديو عربي</h2>
-    <div class="ver">الإصدار 1.0.1</div>
+    <div class="ver">الإصدار 1.0.2</div>
     <p id="infoText"></p>
     <p>تسجيلاتك بتتحفظ على جهازك بس، ومش بتطلع برّه التطبيق.</p>
     <button class="close-btn" id="sheetClose">تمام</button>
@@ -316,6 +316,16 @@
 
 <script>
 "use strict";
+/* Global guard: never leave a blank app on an unexpected error. */
+window.addEventListener("error", function(e){
+  try{
+    var t=document.getElementById("toast");
+    if(t){ t.textContent="حصل خطأ غير متوقع، بس المحطات المفروض تظهر. جرّب تقفل التطبيق وتفتحه. ("+String((e&&e.message)||"خطأ").slice(0,120)+")"; t.classList.add("error","show"); }
+  }catch(_){}
+});
+window.addEventListener("unhandledrejection", function(e){
+  try{ console.error("unhandledrejection", e && e.reason); }catch(_){}
+});
 const STATIONS = [{"id":"eg-quran-cairo","name":"إذاعة القرآن الكريم من القاهرة","country":"EG","countryAr":"مصر","cityAr":"القاهرة","category":"quran","categoryAr":"قرآن ودين","descAr":"تلاوات وبرامج دينية من القاهرة على مدار الساعة","streamUrl":"https://stream.radiojar.com/8s5u5tpdtwzuv","format":"mp3","bitrateKbps":64},{"id":"eg-nogoum","name":"نجوم FM 100.6","country":"EG","countryAr":"مصر","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني وبرامج ترفيهية مصرية","streamUrl":"https://stream.zeno.fm/qb1zvsykm98uv","format":"mp3","bitrateKbps":128},{"id":"eg-9090","name":"راديو 9090","country":"EG","countryAr":"مصر","cityAr":"القاهرة","category":"news","categoryAr":"أخبار","descAr":"أخبار وبرامج حوارية وأغاني من القاهرة","streamUrl":"https://9090streaming.mobtada.com/9090FMEGYPT","format":"mp3","bitrateKbps":64},{"id":"eg-mix","name":"ميكس FM 87.8","country":"EG","countryAr":"مصر","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني عربية وأجنبية خفيفة","streamUrl":"https://stream.zeno.fm/na3vpvn10qruv","format":"mp3","bitrateKbps":128},{"id":"eg-onsport","name":"أون سبورت FM","country":"EG","countryAr":"مصر","cityAr":null,"category":"sport","categoryAr":"رياضة","descAr":"رياضة مصرية وكورة على مدار الساعة","streamUrl":"https://carina.streamerr.co:2020/stream/OnSportFM","format":"mp3","bitrateKbps":96},{"id":"eg-omkalthom","name":"إذاعة أم كلثوم","country":"EG","countryAr":"مصر","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"طرب أصيل وأغاني كوكب الشرق","streamUrl":"https://stream.zeno.fm/zsgrfxg71s8uv","format":"mp3","bitrateKbps":128},{"id":"eg-mustafa-ismail","name":"إذاعة مصطفى إسماعيل","country":"EG","countryAr":"مصر","cityAr":null,"category":"quran","categoryAr":"قرآن ودين","descAr":"تلاوات الشيخ مصطفى إسماعيل","streamUrl":"https://qurango.net/radio/mustafa_ismail","format":"mp3","bitrateKbps":128},{"id":"eg-alghad","name":"قناة الغد الإخبارية — صوت البث","country":"EG","countryAr":"مصر","cityAr":null,"category":"news","categoryAr":"أخبار","descAr":"صوت بث قناة الغد الإخبارية المصرية على مدار الساعة","streamUrl":"https://eazyvwqssi.erbvr.com/alghadtv/alghadtv.m3u8","format":"hls","bitrateKbps":96},{"id":"sa-quran","name":"إذاعة القرآن الكريم السعودية","country":"SA","countryAr":"السعودية","cityAr":"الرياض","category":"quran","categoryAr":"قرآن ودين","descAr":"تلاوات وبرامج دينية من الرياض","streamUrl":"https://stream.radiojar.com/0tpy1h0kxtzuv","format":"mp3","bitrateKbps":64},{"id":"sa-alifalif","name":"ألف ألف FM","country":"SA","countryAr":"السعودية","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"برامج وأغاني خليجية وعربية","streamUrl":"https://alifalifjobs.com/radio/8000/AlifAlifLive.mp3","format":"mp3","bitrateKbps":128},{"id":"sa-tarateel","name":"إذاعة ترتيل","country":"SA","countryAr":"السعودية","cityAr":null,"category":"quran","categoryAr":"قرآن ودين","descAr":"ترتيل القرآن الكريم بأصوات قرّاء الحرمين","streamUrl":"https://radio.trtel.vip/","format":"mp3","bitrateKbps":96},{"id":"sa-riyadh","name":"إذاعة الرياض","country":"SA","countryAr":"السعودية","cityAr":"الرياض","category":"news","categoryAr":"أخبار","descAr":"أخبار وبرامج إذاعة الرياض الرسمية","streamUrl":"https://stream.zeno.fm/pdeizhgrtrstv","format":"mp3","bitrateKbps":128},{"id":"sa-alarabiya-fm","name":"العربية FM","country":"SA","countryAr":"السعودية","cityAr":null,"category":"news","categoryAr":"أخبار","descAr":"أخبار وبرامج قناة العربية الإخبارية","streamUrl":"https://fm.alarabiya.net/fm/myStream/playlist.m3u8","format":"hls","bitrateKbps":96},{"id":"ae-alarabiya99","name":"العربية 99","country":"AE","countryAr":"الإمارات","cityAr":"دبي","category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني عربية من دبي","streamUrl":"https://stream.radiojar.com/s1mygd1frxquv","format":"mp3","bitrateKbps":128},{"id":"ae-sharjah","name":"إذاعة الشارقة","country":"AE","countryAr":"الإمارات","cityAr":"الشارقة","category":"talk","categoryAr":"برامج وحوار","descAr":"برامج ثقافية ودينية من الشارقة","streamUrl":"https://l3.itworkscdn.net/smcradiolive/smcradiolive/icecast.audio","format":"aac","bitrateKbps":56},{"id":"ae-sharjah-quran","name":"قرآن الشارقة","country":"AE","countryAr":"الإمارات","cityAr":"الشارقة","category":"quran","categoryAr":"قرآن ودين","descAr":"إذاعة القرآن الكريم من الشارقة","streamUrl":"https://l3.itworkscdn.net/smcquranlive/quranradiolive/icecast.audio","format":"aac","bitrateKbps":56},{"id":"ae-skynews","name":"سكاي نيوز عربية — صوت البث","country":"AE","countryAr":"الإمارات","cityAr":"أبوظبي","category":"news","categoryAr":"أخبار","descAr":"صوت بث سكاي نيوز عربية الإخباري من أبوظبي","streamUrl":"https://stream.skynewsarabia.com/hls/sna.m3u8","format":"hls","bitrateKbps":96},{"id":"qa-alaraby","name":"راديو العربي","country":"QA","countryAr":"قطر","cityAr":"الدوحة","category":"talk","categoryAr":"برامج وحوار","descAr":"برامج ثقافية وموسيقى عربية من الدوحة","streamUrl":"https://l3.itworkscdn.net/alarabyradiolive/alarabyradio_audio/icecast.audio","format":"aac","bitrateKbps":56},{"id":"qa-awwab","name":"أوّاب — قرآن الدوحة","country":"QA","countryAr":"قطر","cityAr":"الدوحة","category":"quran","categoryAr":"قرآن ودين","descAr":"تلاوات قرآنية من الدوحة","streamUrl":"https://awwabradio.com/doha","format":"mp3","bitrateKbps":128},{"id":"qa-jazeera","name":"الجزيرة — صوت البث","country":"QA","countryAr":"قطر","cityAr":"الدوحة","category":"news","categoryAr":"أخبار","descAr":"صوت بث قناة الجزيرة الإخبارية من الدوحة","streamUrl":"https://live-hls-audio-web-aja.getaj.net/VOICE-AJA/index.m3u8","format":"hls","bitrateKbps":96},{"id":"qa-qatar-radio","name":"إذاعة قطر","country":"QA","countryAr":"قطر","cityAr":null,"category":"news","categoryAr":"أخبار","descAr":"أخبار وبرامج إذاعة قطر الرسمية","streamUrl":"https://live.kwikmotion.com/qmcqatarradiolive/qatarradio/playlist.m3u8","format":"hls","bitrateKbps":96},{"id":"kw-quran","name":"إذاعة القرآن الكريم — الكويت","country":"KW","countryAr":"الكويت","cityAr":null,"category":"quran","categoryAr":"قرآن ودين","descAr":"تلاوات وبرامج دينية","streamUrl":"https://radio.mp3islam.com/listen/quran_radio/radio.mp3","format":"aac","bitrateKbps":64},{"id":"kw-abdulbasit","name":"عبد الباسط عبد الصمد","country":"KW","countryAr":"الكويت","cityAr":null,"category":"quran","categoryAr":"قرآن ودين","descAr":"تلاوات الشيخ عبد الباسط عبد الصمد","streamUrl":"https://radio.mp3islam.com/listen/abdulbasit/radio.mp3","format":"aac","bitrateKbps":64},{"id":"kw-minshawi","name":"محمد صديق المنشاوي","country":"KW","countryAr":"الكويت","cityAr":null,"category":"quran","categoryAr":"قرآن ودين","descAr":"تلاوات الشيخ محمد صديق المنشاوي","streamUrl":"https://radio.mp3islam.com/listen/minshawi/radio.mp3","format":"aac","bitrateKbps":64},{"id":"kw-general","name":"إذاعة الكويت — البرنامج العام","country":"KW","countryAr":"الكويت","cityAr":null,"category":"news","categoryAr":"أخبار","descAr":"أخبار وبرامج إذاعة دولة الكويت","streamUrl":"https://kwtkrdota.cdn.mangomolo.com/k1rdo/k1rdo.stream_aac/chunklist.m3u8","format":"hls","bitrateKbps":96},{"id":"jo-hayat","name":"حياة FM","country":"JO","countryAr":"الأردن","cityAr":"عمّان","category":"talk","categoryAr":"برامج وحوار","descAr":"برامج اجتماعية ودينية من عمّان","streamUrl":"https://dc1.serverse.com/proxy/kjxwtpdt/stream","format":"aac","bitrateKbps":64},{"id":"jo-hala","name":"راديو هلا","country":"JO","countryAr":"الأردن","cityAr":null,"category":"talk","categoryAr":"برامج وحوار","descAr":"أخبار وأغاني من الأردن","streamUrl":"https://hala-alrayamedia.radioca.st/;","format":"mp3","bitrateKbps":160},{"id":"jo-mazaj","name":"مزاج FM","country":"JO","countryAr":"الأردن","cityAr":"عمّان","category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني عربية من عمّان","streamUrl":"https://mazajfm.ice.infomaniak.ch/mazajfm-192.mp3","format":"mp3","bitrateKbps":192},{"id":"jo-jeish","name":"جيش FM","country":"JO","countryAr":"الأردن","cityAr":null,"category":"talk","categoryAr":"برامج وحوار","descAr":"إذاعة القوات المسلحة الأردنية","streamUrl":"https://jeishfm-alrayamedia.radioca.st/;","format":"mp3","bitrateKbps":160},{"id":"lb-sawt","name":"صوت لبنان","country":"LB","countryAr":"لبنان","cityAr":"بيروت","category":"news","categoryAr":"أخبار","descAr":"أخبار وبرامج من بيروت","streamUrl":"https://l3.itworkscdn.net/itwaudio/9054/stream","format":"mp3","bitrateKbps":128},{"id":"lb-aghani","name":"أغاني أغاني 87.9","country":"LB","countryAr":"لبنان","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني لبنانية وعربية","streamUrl":"https://streaming.nrjaudio.fm/ou6pfgxp336f","format":"aac","bitrateKbps":128},{"id":"lb-jabal","name":"جبل لبنان","country":"LB","countryAr":"لبنان","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني وبرامج لبنانية","streamUrl":"https://streaming.nrjaudio.fm/ousra9m4z85f","format":"aac","bitrateKbps":128},{"id":"lb-fairuz","name":"راديو فيروز","country":"LB","countryAr":"لبنان","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني فيروز على مدار الساعة","streamUrl":"https://stream.zeno.fm/xkhnk4vee18uv","format":"mp3","bitrateKbps":128},{"id":"ma-aswat","name":"راديو أصوات","country":"MA","countryAr":"المغرب","cityAr":null,"category":"talk","categoryAr":"برامج وحوار","descAr":"برامج حوارية واجتماعية مغربية","streamUrl":"https://aswat.ice.infomaniak.ch/aswat-high.mp3","format":"mp3","bitrateKbps":128},{"id":"ma-hit","name":"هيت راديو المغرب","country":"MA","countryAr":"المغرب","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني شبابية عربية وعالمية","streamUrl":"https://hitradio-maroc.ice.infomaniak.ch/hitradio-maroc-128.mp3","format":"mp3","bitrateKbps":128},{"id":"ma-mars","name":"راديو مارس","country":"MA","countryAr":"المغرب","cityAr":null,"category":"sport","categoryAr":"رياضة","descAr":"رياضة مغربية وكورة","streamUrl":"https://radiomars.ice.infomaniak.ch/radiomars-128.mp3","format":"mp3","bitrateKbps":128},{"id":"ma-medi1tarab","name":"ميدي 1 طرب","country":"MA","countryAr":"المغرب","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"طرب عربي أصيل من ميدي 1","streamUrl":"https://cdn.live.easybroadcast.io/medi1radio/Tarab","format":"mp3","bitrateKbps":128},{"id":"dz-hits1","name":"Hits 1 Algérie","country":"DZ","countryAr":"الجزائر","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني جزائرية وعربية","streamUrl":"https://radio12.pro-fhi.net/listen/whmnrlow/stream","format":"mp3","bitrateKbps":192},{"id":"dz-antinea","name":"Antinea Radio","country":"DZ","countryAr":"الجزائر","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"موسيقى جزائرية وعالمية","streamUrl":"https://listen.radioking.com/radio/6640/stream/347","format":"mp3","bitrateKbps":128},{"id":"dz-awwab","name":"أوّاب — قرآن الجزائر","country":"DZ","countryAr":"الجزائر","cityAr":null,"category":"quran","categoryAr":"قرآن ودين","descAr":"تلاوات قرآنية من الجزائر","streamUrl":"https://awwabradio.com/algiers","format":"mp3","bitrateKbps":128},{"id":"dz-jow","name":"جو شرقي","country":"DZ","countryAr":"الجزائر","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني شرقية وطرب","streamUrl":"https://azuracast.dataplayapps.com/listen/jow_oriental/radio.mp3","format":"mp3","bitrateKbps":192},{"id":"dz-chaine1","name":"القناة الأولى — الإذاعة الجزائرية","country":"DZ","countryAr":"الجزائر","cityAr":null,"category":"news","categoryAr":"أخبار","descAr":"أخبار وبرامج الإذاعة الوطنية الجزائرية","streamUrl":"https://webradio1.tda.dz:8001/Chaine1_64K.mp3","format":"mp3","bitrateKbps":64},{"id":"tn-mosaique","name":"موزاييك FM","country":"TN","countryAr":"تونس","cityAr":null,"category":"talk","categoryAr":"برامج وحوار","descAr":"أخبار وبرامج وأغاني تونسية","streamUrl":"https://radio.mosaiquefm.net/mosalive","format":"mp3","bitrateKbps":96},{"id":"tn-diwan","name":"ديوان FM","country":"TN","countryAr":"تونس","cityAr":"صفاقس","category":"talk","categoryAr":"برامج وحوار","descAr":"برامج وأغاني من صفاقس","streamUrl":"https://streaming.diwanfm.net/stream","format":"mp3","bitrateKbps":128},{"id":"tn-zitouna","name":"الزيتونة FM","country":"TN","countryAr":"تونس","cityAr":null,"category":"quran","categoryAr":"قرآن ودين","descAr":"إذاعة دينية تونسية","streamUrl":"https://radio.radiotunisienne.tn/radiozaitouna","format":"mp3","bitrateKbps":192},{"id":"tn-jawhara","name":"جوهرة FM","country":"TN","countryAr":"تونس","cityAr":"سوسة","category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني وبرامج من سوسة","streamUrl":"https://streaming2.toutech.net/jawharafm","format":"mp3","bitrateKbps":128},{"id":"iq-sumer","name":"سومر FM","country":"IQ","countryAr":"العراق","cityAr":"بغداد","category":"talk","categoryAr":"برامج وحوار","descAr":"أخبار وأغاني عراقية من بغداد","streamUrl":"https://l3.itworkscdn.net/itwaudio/9012/stream","format":"mp3","bitrateKbps":128},{"id":"iq-hawa","name":"هوى دجلة","country":"IQ","countryAr":"العراق","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني عراقية وعربية","streamUrl":"https://listen.radioking.com/radio/96766/stream/136030","format":"mp3","bitrateKbps":192},{"id":"iq-rasheed","name":"الرشيد FM","country":"IQ","countryAr":"العراق","cityAr":"بغداد","category":"talk","categoryAr":"برامج وحوار","descAr":"برامج وأغاني من بغداد","streamUrl":"https://streaming.shoutcast.com/alrasheed-fm","format":"mp3","bitrateKbps":128},{"id":"ps-raya","name":"راية FM","country":"PS","countryAr":"فلسطين","cityAr":null,"category":"talk","categoryAr":"برامج وحوار","descAr":"أخبار وأغاني فلسطينية","streamUrl":"https://rstream.hadara.ps/proxy/raya/stream","format":"mp3","bitrateKbps":128},{"id":"ps-ajyal","name":"أجيال","country":"PS","countryAr":"فلسطين","cityAr":"رام الله","category":"talk","categoryAr":"برامج وحوار","descAr":"شبكة أجيال الإذاعية من رام الله","streamUrl":"https://streamer.mada.ps:8208/ajyal","format":"mp3","bitrateKbps":128},{"id":"ps-alhara","name":"راديو الحارة","country":"PS","countryAr":"فلسطين","cityAr":"بيت لحم","category":"music","categoryAr":"أغاني وموسيقى","descAr":"موسيقى وثقافة من بيت لحم","streamUrl":"https://stream.radioalhara.net/ra","format":"mp3","bitrateKbps":128},{"id":"ps-gaza","name":"غزة FM 106.3","country":"PS","countryAr":"فلسطين","cityAr":"غزة","category":"news","categoryAr":"أخبار","descAr":"أخبار وبرامج من غزة","streamUrl":"https://c2.radioboss.fm:8961/stream","format":"mp3","bitrateKbps":128},{"id":"sy-nasaem","name":"راديو نسائم","country":"SY","countryAr":"سوريا","cityAr":null,"category":"quran","categoryAr":"قرآن ودين","descAr":"أناشيد وبرامج دينية سورية","streamUrl":"https://stream.zeno.fm/u1wbm3k7gxquv","format":"mp3","bitrateKbps":96},{"id":"sy-tayf","name":"طيف FM","country":"SY","countryAr":"سوريا","cityAr":null,"category":"talk","categoryAr":"برامج وحوار","descAr":"صدى السوريين — أخبار وأغاني","streamUrl":"https://stream.zeno.fm/xbohf8qf5uauv","format":"mp3","bitrateKbps":128},{"id":"om-hala","name":"هلا FM عُمان","country":"OM","countryAr":"عُمان","cityAr":"مسقط","category":"music","categoryAr":"أغاني وموسيقى","descAr":"أغاني وبرامج عُمانية من مسقط","streamUrl":"https://listen-halafm.sharp-stream.com/halafmlow.mp3","format":"mp3","bitrateKbps":64},{"id":"om-muscat","name":"مسقط FM","country":"OM","countryAr":"عُمان","cityAr":"مسقط","category":"talk","categoryAr":"برامج وحوار","descAr":"برامج وأغاني من مسقط","streamUrl":"https://stream.aiir.com/r9fyk1khuywtv","format":"mp3","bitrateKbps":128},{"id":"om-soradio","name":"سو راديو عُمان","country":"OM","countryAr":"عُمان","cityAr":null,"category":"music","categoryAr":"أغاني وموسيقى","descAr":"موسيقى وبرامج عُمانية","streamUrl":"https://listen-soradio.sharp-stream.com/soradio_high.mp3","format":"mp3","bitrateKbps":128},{"id":"bh-awwab","name":"أوّاب — قرآن المنامة","country":"BH","countryAr":"البحرين","cityAr":"المنامة","category":"quran","categoryAr":"قرآن ودين","descAr":"تلاوات قرآنية من المنامة","streamUrl":"https://awwabradio.com/manama","format":"mp3","bitrateKbps":128},{"id":"bh-ummah","name":"صوت الأمة","country":"BH","countryAr":"البحرين","cityAr":null,"category":"quran","categoryAr":"قرآن ودين","descAr":"برامج دينية من البحرين","streamUrl":"https://mediati.me/radio/8010/radio.mp3","format":"mp3","bitrateKbps":32},{"id":"bh-bahrain93","name":"إذاعة البحرين 93.3","country":"BH","countryAr":"البحرين","cityAr":null,"category":"news","categoryAr":"أخبار","descAr":"أخبار وبرامج إذاعة البحرين الرسمية","streamUrl":"https://5c7b683162943.streamlock.net/live/ngrp:radio-93-3_all/playlist.m3u8","format":"hls","bitrateKbps":96},{"id":"intl-bbc","name":"بي بي سي عربي","country":"INTL","countryAr":"دولي","cityAr":null,"category":"news","categoryAr":"أخبار","descAr":"أخبار وبرامج BBC بالعربية","streamUrl":"https://stream.live.vc.bbcmedia.co.uk/bbc_arabic_radio","format":"mp3","bitrateKbps":56},{"id":"intl-mcd","name":"مونت كارلو الدولية","country":"INTL","countryAr":"دولي","cityAr":"باريس","category":"news","categoryAr":"أخبار","descAr":"أخبار وبرامج عربية من باريس على مدار الساعة","streamUrl":"https://montecarlodoualiya128k.ice.infomaniak.ch/mc-doualiya.mp3","format":"mp3","bitrateKbps":128}];
 const FLAGS = {EG:"🇪🇬",SA:"🇸🇦",AE:"🇦🇪",QA:"🇶🇦",KW:"🇰🇼",JO:"🇯🇴",LB:"🇱🇧",MA:"🇲🇦",DZ:"🇩🇿",TN:"🇹🇳",IQ:"🇮🇶",PS:"🇵🇸",SY:"🇸🇾",OM:"🇴🇲",BH:"🇧🇭",INTL:"🌍"};
 const CATEGORY_ORDER = ["news","music","quran","talk","sport"];
@@ -381,14 +391,23 @@ $("sheetClose").onclick = () => $("sheetWrap").classList.remove("open");
 $("sheetWrap").addEventListener("click", e => { if(e.target === $("sheetWrap")) $("sheetWrap").classList.remove("open"); });
 
 /* ---------- State ---------- */
-let countryFilter = "ALL", categoryFilter = "ALL", favTab = "all";
+const KNOWN_COUNTRIES = new Set(STATIONS.map(s => s.country));
+const KNOWN_CATEGORIES = new Set(STATIONS.map(s => s.category));
+let countryFilter = store("arRadioCountry", "ALL");
+if(countryFilter !== "ALL" && !KNOWN_COUNTRIES.has(countryFilter)) countryFilter = "ALL";
+let categoryFilter = store("arRadioCategory", "ALL");
+if(categoryFilter !== "ALL" && !KNOWN_CATEGORIES.has(categoryFilter)) categoryFilter = "ALL";
+let favTab = "all";
 let selected = STATIONS[0];          // station shown in the bottom bar
 let playingId = null;                // station actually streaming
 let connecting = false;
 let currentProgram = null;           // {stationId, title}
-const favs = new Set(store("arRadioFavs", []));
+const KNOWN_IDS = new Set(STATIONS.map(s => s.id));
+const favRaw = store("arRadioFavs", []);
+const favs = new Set(Array.isArray(favRaw) ? favRaw.filter(id => typeof id === "string" && KNOWN_IDS.has(id)) : []);
 let recent = store("arRadioRecent", []);
 if(!Array.isArray(recent)) recent = [];
+recent = recent.filter(id => typeof id === "string" && KNOWN_IDS.has(id));
 const liveAudio = $("liveAudio"), recAudio = $("recAudio");
 
 /* ---------- Filter pills (counts derived from data) ---------- */
@@ -403,7 +422,7 @@ function renderCountryPills(){
     const b = document.createElement("button");
     b.className = "pill" + (countryFilter === code ? " active-teal" : "");
     b.innerHTML = esc(label) + ' <span class="n">' + (code === "ALL" ? STATIONS.length : counts[code]) + "</span>";
-    b.onclick = () => { countryFilter = code; renderCountryPills(); renderStations(); };
+    b.onclick = () => { countryFilter = code; save("arRadioCountry", code); renderCountryPills(); renderStations(); };
     box.appendChild(b);
   };
   mk("ALL", "الكل");
@@ -417,7 +436,7 @@ function renderCategoryPills(){
     const b = document.createElement("button");
     b.className = "pill" + (categoryFilter === code ? " active-orange" : "");
     b.innerHTML = esc(label) + ' <span class="n">' + n + "</span>";
-    b.onclick = () => { categoryFilter = code; renderCategoryPills(); renderStations(); };
+    b.onclick = () => { categoryFilter = code; save("arRadioCategory", code); renderCategoryPills(); renderStations(); };
     box.appendChild(b);
   };
   mk("ALL", "الكل", STATIONS.length);
@@ -485,7 +504,10 @@ function renderStations(){
     : "عرض جميع المحطات (" + STATIONS.length + " محطة عربية مباشرة)";
   const list = $("stationList"); list.innerHTML = "";
   if(!shown.length){
-    list.innerHTML = '<div class="empty">مفيش محطات مطابقة لبحثك. جرّب كلمة تانية أو امسح الفلاتر.</div>';
+    list.innerHTML = '<div class="empty">مفيش محطات مطابقة لبحثك أو للفلاتر الحالية.<br>' +
+      '<button id="resetFiltersBtn" style="margin-top:14px;min-height:52px;padding:10px 26px;border-radius:999px;background:var(--teal);color:#04211c;font-size:16px;font-weight:900">إظهار كل المحطات</button></div>';
+    const rb = $("resetFiltersBtn");
+    if(rb) rb.onclick = resetFilters;
     return;
   }
   shown.forEach(s => {
@@ -507,7 +529,22 @@ function renderStations(){
     list.appendChild(d);
   });
 }
-$("searchInput").addEventListener("input", renderStations);
+function resetFilters(){
+  countryFilter = "ALL"; categoryFilter = "ALL";
+  save("arRadioCountry", "ALL"); save("arRadioCategory", "ALL"); save("arRadioSearch", "");
+  $("searchInput").value = "";
+  renderCountryPills(); renderCategoryPills(); renderStations();
+}
+/* Search intentionally starts empty on every launch so a stale query
+   can never make the station list look empty. */
+$("searchInput").addEventListener("input", () => { save("arRadioSearch", $("searchInput").value); renderStations(); });
+
+/* Render filters + station list FIRST, before any native-plugin listener
+   registration below, so a plugin hiccup can never blank the list. */
+safeInit("فلاتر الدول", renderCountryPills);
+safeInit("فلاتر التصنيف", renderCategoryPills);
+safeInit("المفضلة والأخيرة", renderFavChips);
+safeInit("قائمة المحطات", renderStations);
 
 /* ---------- Live playback ---------- */
 function syncBar(){
@@ -606,15 +643,16 @@ async function playStation(s){
   }
 }
 function stopLive(){
-  if(RadioNative && RadioNative.stopStream){ RadioNative.stopStream().catch(() => {}); }
+  if(RadioNative && RadioNative.stopStream){ try{ const r = RadioNative.stopStream(); if(r && r.catch) r.catch(() => {}); }catch(e){} }
   liveAudio.pause();
   liveAudio.removeAttribute("src");
   liveAudio.load();
   playingId = null; connecting = false;
   renderStations(); renderFavChips(); syncBar();
 }
+try{
 if(RadioNative && RadioNative.addListener){
-  RadioNative.addListener("streamStatus", ev => {
+  const _listenerPromise = RadioNative.addListener("streamStatus", ev => {
     if(!ev) return;
     if(ev.state === "playing" && selected && connecting){
       playingId = selected.id; connecting = false; renderStations(); syncBar();
@@ -628,8 +666,10 @@ if(RadioNative && RadioNative.addListener){
       playingId = null; connecting = false; renderStations(); syncBar();
       toast("البث وقف أو المحطة مش متاحة دلوقتي. جرّب تاني." + (ev.message ? " (السبب: " + String(ev.message).slice(0,120) + ")" : ""), true);
     }
-  }).catch(() => {});
+  });
+  if(_listenerPromise && _listenerPromise.catch) _listenerPromise.catch(() => {});
 }
+}catch(e){ console.error("streamStatus listener", e); }
 liveAudio.addEventListener("playing", () => {
   if(selected && liveAudio.src){ playingId = selected.id; connecting = false; renderStations(); syncBar(); }
 });
@@ -661,7 +701,7 @@ async function fetchProgramTitle(s){
       currentProgram = {stationId: s.id, title: t};
       setMediaSession(s, t);
       if(RadioNative && RadioNative.setStreamTitle){
-        RadioNative.setStreamTitle({title: t, artist: s.name}).catch(() => {});
+        try{ const r = RadioNative.setStreamTitle({title: t, artist: s.name}); if(r && r.catch) r.catch(() => {}); }catch(e){}
       }
       syncBar();
     }
@@ -892,13 +932,20 @@ async function deleteRecording(r){
   }
 }
 
-/* ---------- Init ---------- */
-renderCountryPills();
-renderCategoryPills();
-renderFavChips();
-renderStations();
-syncBar();
-loadRecordings();
+/* ---------- Init (defensive: list/filters first, each step isolated) ---------- */
+function safeInit(label, fn){
+  try{ fn(); }
+  catch(e){
+    console.error("init " + label, e);
+    try{ toast("حصلت مشكلة أثناء تجهيز " + label + "، بس باقي التطبيق شغال. (" + String((e && e.message) || e).slice(0,100) + ")", true); }catch(_){}
+  }
+}
+safeInit("فلاتر الدول", renderCountryPills);
+safeInit("فلاتر التصنيف", renderCategoryPills);
+safeInit("المفضلة والأخيرة", renderFavChips);
+safeInit("قائمة المحطات", renderStations);
+safeInit("شريط التشغيل", syncBar);
+safeInit("التسجيلات", () => { const r = loadRecordings(); if(r && r.catch) r.catch(() => {}); });
 </script>
 </body>
 </html>
