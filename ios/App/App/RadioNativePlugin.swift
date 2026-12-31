@@ -5,6 +5,7 @@ import Speech
 import SwiftUI
 import Translation
 import Capacitor
+import MediaPlayer
 
 // RadioNative: local Capacitor plugin for راديو عربي v1.
 // - Records the live stream natively (URLSession -> file in Documents/Recordings)
@@ -26,13 +27,25 @@ public class RadioNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "transcribe", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "translate", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "fetchText", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "streamTitle", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "streamTitle", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "playStream", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stopStream", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setStreamTitle", returnType: CAPPluginReturnPromise)
     ]
 
     private var recorder: StreamRecorder?
     private var translationModel: TranslationModel?
     private var translationHost: UIViewController?
     private var speechTask: SFSpeechRecognitionTask?
+    private var player: AVPlayer?
+    private var playerItem: AVPlayerItem?
+    private var statusObserver: NSKeyValueObservation?
+    private var timeControlObserver: NSKeyValueObservation?
+    private var playCall: CAPPluginCall?
+    private var playTimeout: DispatchWorkItem?
+    private var nowTitle = ""
+    private var nowArtist = ""
+    private var remoteCommandsReady = false
 
     // MARK: - Paths
 
@@ -46,6 +59,170 @@ public class RadioNativePlugin: CAPPlugin, CAPBridgedPlugin {
     private func safeFileURL(_ fileName: String) -> URL {
         // Never allow path traversal from JS.
         return recordingsDir().appendingPathComponent((fileName as NSString).lastPathComponent)
+    }
+
+
+    // MARK: - Native stream playback (AVPlayer)
+    // HTMLAudio in WKWebView fails on many Icecast/Shoutcast Arabic streams
+    // (redirects https->http, bot checks on the media UA, chunked ICY).
+    // AVPlayer with browser headers + ATS media exception is far more tolerant.
+
+    @objc func playStream(_ call: CAPPluginCall) {
+        guard let urlString = call.getString("url"), let url = URL(string: urlString) else {
+            call.reject("رابط المحطة غير صالح.")
+            return
+        }
+        nowTitle = call.getString("title") ?? ""
+        nowArtist = call.getString("artist") ?? ""
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.teardownPlayer(notify: false)
+            do {
+                try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+                try AVAudioSession.sharedInstance().setActive(true)
+            } catch { /* keep going; playback may still work */ }
+            let headers = [
+                "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+                "Accept": "*/*",
+                "Icy-MetaData": "1"
+            ]
+            let asset = AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
+            let item = AVPlayerItem(asset: asset)
+            item.preferredForwardBufferDuration = 4
+            let player = AVPlayer(playerItem: item)
+            player.automaticallyWaitsToMinimizeStalling = true
+            self.player = player
+            self.playerItem = item
+            self.playCall = call
+            self.setupRemoteCommands()
+            self.updateNowPlaying(rate: 0)
+            self.statusObserver = item.observe(\.status, options: [.new]) { [weak self] item, _ in
+                DispatchQueue.main.async {
+                    guard let self = self, self.playerItem === item else { return }
+                    if item.status == .failed {
+                        let msg = item.error?.localizedDescription ?? "unknown"
+                        let code = (item.error as NSError?)?.code ?? 0
+                        self.failPlay("AVPlayer \(code): \(msg)")
+                    }
+                }
+            }
+            self.timeControlObserver = player.observe(\.timeControlStatus, options: [.new]) { [weak self] player, _ in
+                DispatchQueue.main.async {
+                    guard let self = self, self.player === player else { return }
+                    if player.timeControlStatus == .playing {
+                        self.succeedPlay()
+                        self.notifyListeners("streamStatus", data: ["state": "playing"])
+                        self.updateNowPlaying(rate: 1)
+                    } else if player.timeControlStatus == .waitingToPlayAtSpecifiedRate {
+                        self.notifyListeners("streamStatus", data: ["state": "waiting"])
+                    }
+                }
+            }
+            NotificationCenter.default.addObserver(self, selector: #selector(self.playbackFailed(_:)),
+                name: .AVPlayerItemFailedToPlayToEndTime, object: item)
+            NotificationCenter.default.addObserver(self, selector: #selector(self.playbackStalled(_:)),
+                name: .AVPlayerItemPlaybackStalled, object: item)
+            let timeout = DispatchWorkItem { [weak self] in
+                self?.failPlay("timeout: المحطة ما ردتش خلال 25 ثانية")
+            }
+            self.playTimeout = timeout
+            DispatchQueue.main.asyncAfter(deadline: .now() + 25, execute: timeout)
+            player.play()
+        }
+    }
+
+    @objc func stopStream(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            self?.teardownPlayer(notify: true)
+            call.resolve(["stopped": true])
+        }
+    }
+
+    @objc func setStreamTitle(_ call: CAPPluginCall) {
+        nowTitle = call.getString("title") ?? nowTitle
+        if let artist = call.getString("artist") { nowArtist = artist }
+        DispatchQueue.main.async { [weak self] in
+            self?.updateNowPlaying(rate: self?.player?.rate ?? 0)
+            call.resolve(["ok": true])
+        }
+    }
+
+    @objc private func playbackFailed(_ note: Notification) {
+        let err = note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? NSError
+        failPlay("AVPlayer \(err?.code ?? 0): \(err?.localizedDescription ?? "failed")")
+    }
+
+    @objc private func playbackStalled(_ note: Notification) {
+        notifyListeners("streamStatus", data: ["state": "waiting"])
+        player?.play()
+    }
+
+    private func succeedPlay() {
+        playTimeout?.cancel(); playTimeout = nil
+        if let call = playCall { playCall = nil; call.resolve(["playing": true]) }
+    }
+
+    private func failPlay(_ message: String) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.playTimeout?.cancel(); self.playTimeout = nil
+            if let call = self.playCall {
+                self.playCall = nil
+                call.reject(message)
+            } else {
+                self.notifyListeners("streamStatus", data: ["state": "error", "message": message])
+            }
+            self.teardownPlayer(notify: false)
+        }
+    }
+
+    private func teardownPlayer(notify: Bool) {
+        playTimeout?.cancel(); playTimeout = nil
+        statusObserver?.invalidate(); statusObserver = nil
+        timeControlObserver?.invalidate(); timeControlObserver = nil
+        if let item = playerItem {
+            NotificationCenter.default.removeObserver(self, name: .AVPlayerItemFailedToPlayToEndTime, object: item)
+            NotificationCenter.default.removeObserver(self, name: .AVPlayerItemPlaybackStalled, object: item)
+        }
+        player?.pause()
+        player?.replaceCurrentItem(with: nil)
+        player = nil
+        playerItem = nil
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        if notify { notifyListeners("streamStatus", data: ["state": "stopped"]) }
+    }
+
+    private func updateNowPlaying(rate: Float) {
+        guard player != nil else { return }
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: nowTitle.isEmpty ? nowArtist : nowTitle,
+            MPMediaItemPropertyArtist: nowArtist,
+            MPMediaItemPropertyAlbumTitle: "راديو عربي",
+            MPNowPlayingInfoPropertyIsLiveStream: true,
+            MPNowPlayingInfoPropertyPlaybackRate: rate
+        ]
+        info[MPMediaItemPropertyPlaybackDuration] = 0
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    }
+
+    private func setupRemoteCommands() {
+        guard !remoteCommandsReady else { return }
+        remoteCommandsReady = true
+        let center = MPRemoteCommandCenter.shared()
+        center.playCommand.addTarget { [weak self] _ in
+            self?.player?.play()
+            self?.notifyListeners("streamStatus", data: ["state": "playing"])
+            return .success
+        }
+        center.pauseCommand.addTarget { [weak self] _ in
+            self?.player?.pause()
+            self?.notifyListeners("streamStatus", data: ["state": "paused"])
+            return .success
+        }
+        center.stopCommand.addTarget { [weak self] _ in
+            self?.teardownPlayer(notify: true)
+            return .success
+        }
     }
 
     // MARK: - Recording

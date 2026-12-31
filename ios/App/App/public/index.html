@@ -303,7 +303,7 @@
 <div class="sheet-wrap" id="sheetWrap">
   <div class="sheet" role="dialog" aria-label="عن التطبيق">
     <h2>📻 راديو عربي</h2>
-    <div class="ver">الإصدار 1.0.0</div>
+    <div class="ver">الإصدار 1.0.1</div>
     <p id="infoText"></p>
     <p>تسجيلاتك بتتحفظ على جهازك بس، ومش بتطلع برّه التطبيق.</p>
     <button class="close-btn" id="sheetClose">تمام</button>
@@ -570,6 +570,26 @@ async function playStation(s){
   recent = [s.id, ...recent.filter(id => id !== s.id)].slice(0, 12);
   save("arRadioRecent", recent);
   renderStations(); renderFavChips(); syncBar();
+  // Native AVPlayer first: WKWebView HTMLAudio fails on many Arabic
+  // Icecast/Shoutcast streams (https->http redirects, media-UA bot checks).
+  if(RadioNative && RadioNative.playStream){
+    try{
+      await RadioNative.playStream({url: s.streamUrl, title: s.name, artist: placeOf(s)});
+      if(!selected || selected.id !== s.id) return;
+      playingId = s.id; connecting = false;
+      setMediaSession(s, currentProgram && currentProgram.stationId === s.id ? currentProgram.title : "");
+      renderStations(); renderFavChips(); syncBar();
+      fetchProgramTitle(s);
+      return;
+    }catch(e){
+      if(!selected || selected.id !== s.id) return;
+      connecting = false; playingId = null;
+      renderStations(); renderFavChips(); syncBar();
+      const reason = String((e && e.message) || e || "").slice(0, 120);
+      toast("المحطة ما اشتغلتش. اتأكد من النت وجرّب تاني." + (reason ? " (السبب: " + reason + ")" : ""), true);
+      return;
+    }
+  }
   liveAudio.src = s.streamUrl;
   try{
     await liveAudio.play();
@@ -581,15 +601,34 @@ async function playStation(s){
     connecting = false; playingId = null;
     liveAudio.removeAttribute("src"); liveAudio.load();
     renderStations(); renderFavChips(); syncBar();
-    toast("المحطة ما اشتغلتش. اتأكد من النت وجرّب تاني.", true);
+    const code = liveAudio.error ? liveAudio.error.code : "";
+    toast("المحطة ما اشتغلتش. اتأكد من النت وجرّب تاني." + (code ? " (كود الخطأ: " + code + ")" : ""), true);
   }
 }
 function stopLive(){
+  if(RadioNative && RadioNative.stopStream){ RadioNative.stopStream().catch(() => {}); }
   liveAudio.pause();
   liveAudio.removeAttribute("src");
   liveAudio.load();
   playingId = null; connecting = false;
   renderStations(); renderFavChips(); syncBar();
+}
+if(RadioNative && RadioNative.addListener){
+  RadioNative.addListener("streamStatus", ev => {
+    if(!ev) return;
+    if(ev.state === "playing" && selected && connecting){
+      playingId = selected.id; connecting = false; renderStations(); syncBar();
+    } else if(ev.state === "waiting" && playingId){
+      connecting = true; syncBar();
+    } else if(ev.state === "paused"){
+      playingId = null; connecting = false; renderStations(); syncBar();
+    } else if(ev.state === "stopped"){
+      playingId = null; connecting = false; renderStations(); syncBar();
+    } else if(ev.state === "error"){
+      playingId = null; connecting = false; renderStations(); syncBar();
+      toast("البث وقف أو المحطة مش متاحة دلوقتي. جرّب تاني." + (ev.message ? " (السبب: " + String(ev.message).slice(0,120) + ")" : ""), true);
+    }
+  }).catch(() => {});
 }
 liveAudio.addEventListener("playing", () => {
   if(selected && liveAudio.src){ playingId = selected.id; connecting = false; renderStations(); syncBar(); }
@@ -601,7 +640,8 @@ liveAudio.addEventListener("error", () => {
   if(!liveAudio.getAttribute("src")) return;
   playingId = null; connecting = false;
   renderStations(); syncBar();
-  toast("البث وقف أو المحطة مش متاحة دلوقتي. جرّب تاني.", true);
+  const code = liveAudio.error ? liveAudio.error.code : "";
+  toast("البث وقف أو المحطة مش متاحة دلوقتي. جرّب تاني." + (code ? " (كود الخطأ: " + code + ")" : ""), true);
 });
 $("barPlay").onclick = () => { if(selected) toggleStation(selected); };
 $("barStar").onclick = () => { if(selected) toggleFav(selected.id); };
@@ -620,6 +660,9 @@ async function fetchProgramTitle(s){
     if(t && playingId === s.id){
       currentProgram = {stationId: s.id, title: t};
       setMediaSession(s, t);
+      if(RadioNative && RadioNative.setStreamTitle){
+        RadioNative.setStreamTitle({title: t, artist: s.name}).catch(() => {});
+      }
       syncBar();
     }
   }catch(e){ /* keep «مباشر» only — never invent a program name */ }
